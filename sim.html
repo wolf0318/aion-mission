@@ -242,6 +242,7 @@ h2{font-size:19px;margin:4px 0 10px;color:var(--navy)}
 @media (max-width:900px){main{flex-direction:column}#left{min-height:430px}#right{min-height:420px}}
 @media (max-width:600px){header .note{display:none}}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <header>
@@ -549,7 +550,7 @@ setInterval(advance,16);
 const cv=$('#stage'), cx=cv.getContext('2d');
 let view={s:1,ox:0,oy:0};
 function fit(){ const wr=$('#stageWrap').getBoundingClientRect(); const dpr=window.devicePixelRatio||1; const W=Math.max(10,Math.round(wr.width*dpr)), H=Math.max(10,Math.round(wr.height*dpr)); if(cv.width!==W) cv.width=W; if(cv.height!==H) cv.height=H; const m=M(); const pad=10*dpr; const s=Math.min((cv.width-2*pad)/m.w,(cv.height-2*pad)/m.h); view={s:s,ox:(cv.width-m.w*s)/2,oy:(cv.height-m.h*s)/2,dpr:dpr}; }
-function toMap(clientX,clientY){ const r=cv.getBoundingClientRect(); const dpr=view.dpr||1; return {x:((clientX-r.left)*dpr-view.ox)/view.s, y:((clientY-r.top)*dpr-view.oy)/view.s}; }
+function toMap(clientX,clientY){ if(window.V3&&V3.active()) return V3.toMap(clientX,clientY); const r=cv.getBoundingClientRect(); const dpr=view.dpr||1; return {x:((clientX-r.left)*dpr-view.ox)/view.s, y:((clientY-r.top)*dpr-view.oy)/view.s}; }
 let lightState='green', lightT=0;
 function drawRobot(g,x,y,hdeg,opts){
   opts=opts||{}; const k=pxcm()*(opts.scale||1); const L=ROBOT_L*k, W=ROBOT_W*k;
@@ -564,12 +565,8 @@ function drawRobot(g,x,y,hdeg,opts){
   g.fillStyle='rgba(255,255,255,.9)'; g.beginPath(); g.moveTo(L/2+0.9*k,0); g.lineTo(L/2+0.1*k,-0.8*k); g.lineTo(L/2+0.1*k,0.8*k); g.closePath(); g.fill();
   g.restore();
 }
-function render(){
-  fit(); const m=M(); const g=cx;
-  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height);
-  g.setTransform(view.s,0,0,view.s,view.ox,view.oy);
+function drawMapBase(g){ const m=M();
   g.fillStyle='#fff'; g.fillRect(0,0,m.w,m.h);
-  if(curMap==='sumo'){ renderSumo(g); requestAnimationFrame(render); return; }
   if(curMap==='mugung') drawMugung(g);
   if(curMap==='race') drawRace(g);
   if(curMap==='stage9') drawStage9(g);
@@ -585,13 +582,27 @@ function render(){
   if(curMap==='olym') drawOlym(g);
   drawMissionMarks(g);
   if(showTrail && trail.length>1){ g.strokeStyle='rgba(224,74,63,.75)'; g.lineWidth=Math.max(2,0.35*pxcm()); g.setLineDash([1.2*pxcm(),0.8*pxcm()]); g.lineJoin='round'; g.beginPath(); g.moveTo(trail[0].x,trail[0].y); for(const p of trail) g.lineTo(p.x,p.y); g.lineTo(R.x,R.y); g.stroke(); g.setLineDash([]); }
+}
+let G3=false; /* 3D 바닥 그림을 그릴 때 true: 세워 보여 줄 그림(이모지)은 바닥에 그리지 않음 */
+function mapTex(g){ G3=true; try{ drawMapBase(g); } finally { G3=false; } }
+function stageUI(){
+  { const dp=$('#drivePad'), on=driveOn(); if(dp.hidden===on) dp.hidden=!on; }
+  { const kp=$('#keys9'), on=mode==='block'&&(curMap==='stage9'||curMap==='street9'); if(kp&&kp.hidden===on) kp.hidden=!on; }
+  statusLine();
+}
+function render(){
+  fit(); const m=M(); const g=cx;
+  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height);
+  if(window.V3&&V3.active()){ try{ V3.frame(); }catch(e){ console.error('3D 화면 오류',e); try{ V3.setView('2d'); }catch(e2){} } stageUI(); requestAnimationFrame(render); return; }
+  g.setTransform(view.s,0,0,view.s,view.ox,view.oy);
+  g.fillStyle='#fff'; g.fillRect(0,0,m.w,m.h);
+  if(curMap==='sumo'){ renderSumo(g); requestAnimationFrame(render); return; }
+  drawMapBase(g);
   drawRobot(g,R.x,R.y,R.h,{scale:mode==='block'?LOOK.size/100:1}); drawLook(g);
   if(curMap==='mugung') drawMugungTop(g);
   drawSay(g); drawNote(g);
-  { const dp=$('#drivePad'), on=driveOn(); if(dp.hidden===on) dp.hidden=!on; }
-  { const kp=$('#keys9'), on=mode==='block'&&(curMap==='stage9'||curMap==='street9'); if(kp&&kp.hidden===on) kp.hidden=!on; }
   if(penOn){ const p=penPoint(R.x,R.y,R.h*Math.PI/180); g.fillStyle=penColor; g.beginPath(); g.arc(p.x,p.y,0.6*pxcm(),0,Math.PI*2); g.fill(); }
-  statusLine();
+  stageUI();
   requestAnimationFrame(render);
 }
 let showTrail=true;
@@ -793,8 +804,8 @@ function drawStage9(g){ const m=MAPS.stage9; g.save();
   g.fillStyle='#e2b47a'; g.fillRect(0,0,m.w,m.h); g.strokeStyle='rgba(120,72,30,.25)'; g.lineWidth=3; for(let y=110;y<m.h;y+=60){ g.beginPath(); g.moveTo(0,y); g.lineTo(m.w,y); g.stroke(); }
   for(let y=110,i=0;y<m.h;y+=60,i++){ for(let x=(i%2)*180;x<m.w;x+=360){ g.beginPath(); g.moveTo(x,y); g.lineTo(x,y+60); g.stroke(); } }
   const rg=g.createRadialGradient(750,420,40,750,420,330); rg.addColorStop(0,'rgba(255,250,210,.75)'); rg.addColorStop(1,'rgba(255,250,210,0)'); g.fillStyle=rg; g.beginPath(); g.arc(750,420,330,0,Math.PI*2); g.fill();
-  g.fillStyle='#b3202a'; g.fillRect(0,0,m.w,92); g.fillStyle='#8f1720'; for(let x=0;x<m.w;x+=75){ g.beginPath(); g.arc(x+37.5,92,37.5,0,Math.PI); g.fill(); }
-  g.fillStyle='#ffe7a3'; g.font='bold 40px Malgun Gothic, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('🎺 우리 동네 작은 음악회',750,48);
+  if(!G3){ g.fillStyle='#b3202a'; g.fillRect(0,0,m.w,92); g.fillStyle='#8f1720'; for(let x=0;x<m.w;x+=75){ g.beginPath(); g.arc(x+37.5,92,37.5,0,Math.PI); g.fill(); } }
+  g.textAlign='center'; g.textBaseline='middle'; if(!G3){ g.fillStyle='#ffe7a3'; g.font='bold 40px Malgun Gothic, sans-serif'; g.fillText('🎺 우리 동네 작은 음악회',750,48); }
   const kw=100, kx0=750-kw*4, ky=660, kh=130, on=performance.now()<NOTEF.until?NOTEF.n:'';
   for(let i=1;i<=8;i++){ const x=kx0+(i-1)*kw; g.fillStyle=on===String(i)?'#ffd84d':'#ffffff'; g.strokeStyle='#3d2a14'; g.lineWidth=4; rr(g,x+3,ky,kw-6,kh,10); g.fill(); g.stroke(); g.fillStyle='#1f2937'; g.font='bold 40px Malgun Gothic, sans-serif'; g.textBaseline='alphabetic'; g.fillText(String(i),x+kw/2,ky+56); g.font='bold 24px Malgun Gothic, sans-serif'; g.fillStyle='#6b4a1f'; g.fillText(NN[i],x+kw/2,ky+100); }
   const hist=NOTE9.hist.slice(-10).map(n=>NN[n]).join(' ');
@@ -805,11 +816,11 @@ function drawStreet9(g){ const m=MAPS.street9; g.save();
   g.strokeStyle='#ffffff'; g.lineWidth=8; g.setLineDash([46,30]); g.beginPath(); g.moveTo(0,410); g.lineTo(m.w,410); g.stroke(); g.setLineDash([]);
   g.fillStyle='#c9c1ad'; g.fillRect(0,255,m.w,10); g.fillRect(0,555,m.w,10);
   g.textAlign='center'; g.textBaseline='middle';
-  [['🏠','우리 집',330],['🍞','빵집',630],['🎠','놀이터',930],['🏫','학교',1230]].forEach(([ic,t,x])=>{ g.font='110px '+EMOJI; g.fillText(ic,x,120); rlab(g,t,x,226,28,'#1f3a5f'); });
-  g.font='70px '+EMOJI; [120,470,800,1100,1420].forEach(x=>g.fillText('🌳',x,640));
+  [['🏠','우리 집',330],['🍞','빵집',630],['🎠','놀이터',930],['🏫','학교',1230]].forEach(([ic,t,x])=>{ if(!G3){ g.font='110px '+EMOJI; g.fillText(ic,x,120); } rlab(g,t,x,226,28,'#1f3a5f'); });
+  if(!G3){ g.font='70px '+EMOJI; [120,470,800,1100,1420].forEach(x=>g.fillText('🌳',x,640)); }
   g.fillStyle='#ffffff'; g.fillRect(60,265,12,290); rlab(g,'출발',66,300,26,'#2e6b2e');
   for(let y=265,i=0;y<555;y+=22,i++){ g.fillStyle=i%2?'#222':'#fff'; g.fillRect(ST9.finish,y,14,22); g.fillStyle=i%2?'#fff':'#222'; g.fillRect(ST9.finish+14,y,14,22); }
-  g.font='64px '+EMOJI; g.textBaseline='middle'; g.fillText('🚩',ST9.finish+40,215);
+  if(!G3){ g.font='64px '+EMOJI; g.textBaseline='middle'; g.fillText('🚩',ST9.finish+40,215); }
   rlab(g,'도착',ST9.finish+14,300,26,'#b3202a');
   g.restore(); }
 function drawBook10(g){ const m=MAPS.book10; g.save();
@@ -821,9 +832,9 @@ function drawBook10(g){ const m=MAPS.book10; g.save();
   for(let r=0;r<BK.rows;r++){ const y=BK.y0+r*BK.cell; g.beginPath(); g.moveTo(BK.x0,y); g.lineTo(BK.x0+(BK.cols-1)*BK.cell,y); g.stroke(); }
   for(let c=0;c<BK.cols;c++){ const x=BK.x0+c*BK.cell; g.beginPath(); g.moveTo(x,BK.y0); g.lineTo(x,BK.y0+(BK.rows-1)*BK.cell); g.stroke(); }
   g.setLineDash([]); g.lineCap='butt';
-  g.textAlign='center'; g.textBaseline='middle'; g.font='62px '+EMOJI; [[300,300],[600,600],[900,300],[1200,600],[1200,300],[300,600]].forEach(([x,y])=>g.fillText('🌳',x,y));
-  for(const p of bkPlaces()){ const ok=!!visited[p.key]; const dr=BKDRAG&&BKDRAG.i===p.i; g.globalAlpha=dr?0.45:1; g.fillStyle='rgba(255,255,255,.95)'; g.strokeStyle=ok?'#2e9e44':'#e0a03a'; g.lineWidth=8; rr(g,p.x-118,p.y-118,236,236,26); g.fill(); g.stroke(); g.font='96px '+EMOJI; g.textBaseline='middle'; g.fillStyle='#000'; g.fillText(p.ic,p.x,p.y-22); rlab(g,SCN_NO[p.i]+' '+p.name,p.x,p.y+86,27,ok?'#2e9e44':'#7a4b00','rgba(255,255,255,0)'); g.globalAlpha=1; }
-  if(BKDRAG){ const tx=BK.x0+BKDRAG.c*BK.cell, ty=BK.y0+BKDRAG.r*BK.cell; g.setLineDash([18,12]); g.strokeStyle='#1f3a5f'; g.lineWidth=6; rr(g,tx-118,ty-118,236,236,26); g.stroke(); g.setLineDash([]); g.font='96px '+EMOJI; g.textBaseline='middle'; g.fillText(BOOK.scenes[BKDRAG.i].ic||'⭐',BKDRAG.x,BKDRAG.y); }
+  g.textAlign='center'; g.textBaseline='middle'; if(!G3){ g.font='62px '+EMOJI; [[300,300],[600,600],[900,300],[1200,600],[1200,300],[300,600]].forEach(([x,y])=>g.fillText('🌳',x,y)); }
+  for(const p of bkPlaces()){ const ok=!!visited[p.key]; const dr=BKDRAG&&BKDRAG.i===p.i; g.globalAlpha=dr?0.45:1; g.fillStyle='rgba(255,255,255,.95)'; g.strokeStyle=ok?'#2e9e44':'#e0a03a'; g.lineWidth=8; rr(g,p.x-118,p.y-118,236,236,26); g.fill(); g.stroke(); if(!G3){ g.font='96px '+EMOJI; g.textBaseline='middle'; g.fillStyle='#000'; g.fillText(p.ic,p.x,p.y-22); } rlab(g,SCN_NO[p.i]+' '+p.name,p.x,p.y+86,27,ok?'#2e9e44':'#7a4b00','rgba(255,255,255,0)'); g.globalAlpha=1; }
+  if(BKDRAG){ const tx=BK.x0+BKDRAG.c*BK.cell, ty=BK.y0+BKDRAG.r*BK.cell; g.setLineDash([18,12]); g.strokeStyle='#1f3a5f'; g.lineWidth=6; rr(g,tx-118,ty-118,236,236,26); g.stroke(); g.setLineDash([]); if(!G3){ g.font='96px '+EMOJI; g.textBaseline='middle'; g.fillText(BOOK.scenes[BKDRAG.i].ic||'⭐',BKDRAG.x,BKDRAG.y); } }
   g.restore(); }
 /* ── 블록, 모양, 소리, 그림책 탭 ── */
 let BKDRAG=null;
@@ -1702,5 +1713,6 @@ function loadScript(src){ return new Promise((res,rej)=>{ const s=document.creat
 fbInit();
 (async()=>{ try{ await loadScript('https://cdn.jsdelivr.net/npm/blockly@10.4.3/blockly_compressed.js'); await loadScript('https://cdn.jsdelivr.net/npm/blockly@10.4.3/msg/ko.js'); }catch(e){ console.error('blockly load fail',e); } initBlockly(); })();
 </script>
+<script type="module" src="sim3d.js?v=1"></script>
 </body>
 </html>
