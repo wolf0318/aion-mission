@@ -593,7 +593,7 @@ function stageUI(){
 function render(){
   fit(); const m=M(); const g=cx;
   g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height);
-  if(window.V3&&V3.active()){ try{ V3.frame(); }catch(e){ console.error('3D 화면 오류',e); try{ V3.setView('2d'); }catch(e2){} } stageUI(); requestAnimationFrame(render); return; }
+  if(window.V3&&V3.active()){ try{ V3.frame(); }catch(e){ console.error('3D 화면 오류',e); try{ V3.setView('2d',true); }catch(e2){} } stageUI(); requestAnimationFrame(render); return; }
   g.setTransform(view.s,0,0,view.s,view.ox,view.oy);
   g.fillStyle='#fff'; g.fillRect(0,0,m.w,m.h);
   if(curMap==='sumo'){ renderSumo(g); requestAnimationFrame(render); return; }
@@ -735,7 +735,7 @@ function sndPlay(id){ id=sndNorm(id); if(!id||id==='none'){ if(performance.now()
 }
 /* 모양 */
 const LOOKS=[{k:'',ic:'',n:'아이온'},{k:'trumpet',ic:'🎺',n:'트럼펫 부는 아이온'},{k:'drum',ic:'🥁',n:'북 치는 아이온'},{k:'mic',ic:'🎤',n:'노래하는 아이온'},{k:'guitar',ic:'🎸',n:'기타 치는 아이온'},{k:'violin',ic:'🎻',n:'바이올린 켜는 아이온'}];
-const LOOK=Object.assign({k:'',size:100},ST.get('aion910look',{})); if(!(LOOK.size>=50&&LOOK.size<=200)) LOOK.size=100;
+const LOOK=Object.assign({k:'',size:100},ST.get('aion910look',{})); if(!(LOOK.size>=50&&LOOK.size<=200)) LOOK.size=100; if(!LOOKS.some(l=>l.k===LOOK.k)) LOOK.k='';
 function drawLook(g){ const L=LOOKS.find(x=>x.k===LOOK.k); if(!L||!L.ic||mode!=='block') return; const k=pxcm()*(LOOK.size/100); const sz=ROBOT_W*k*0.8; const an=(R.h-55)*Math.PI/180, d=ROBOT_L*k*0.62; g.save(); g.font=Math.round(sz)+'px '+EMOJI; g.textAlign='center'; g.textBaseline='middle'; g.fillText(L.ic,R.x+Math.cos(an)*d,R.y+Math.sin(an)*d); g.restore(); }
 /* 그림책 */
 const PLACE_IC=[['🏠','우리 집'],['🏫','학교'],['🍞','빵집'],['🎠','놀이터'],['📚','도서관'],['🌳','공원'],['🛒','시장'],['🏪','편의점'],['🏥','병원'],['🚒','소방서'],['🚓','경찰서'],['🚏','버스 정류장'],['🚉','기차역'],['🏊','수영장'],['🍜','식당'],['🏤','우체국'],['⛰️','뒷산'],['🌊','바닷가']];
@@ -743,7 +743,17 @@ const SCN_LAB=['① 출발','② 들를 곳 1','③ 들를 곳 2','④ 도착'],
 const BOOK_DEF={scenes:[{ic:'🏠',name:'우리 집',snd:'fx_bird',line:'',draw:''},{ic:'🍞',name:'빵집',snd:'fx_oven',line:'',draw:''},{ic:'🎠',name:'놀이터',snd:'fx_clap',line:'',draw:''},{ic:'🏫',name:'학교',snd:'fx_bell',line:'',draw:''}],pos:[[0,2],[2,2],[2,0],[4,0]]};
 let BOOK=ST.get('aion910book',null);
 function bookOk(b){ return b&&Array.isArray(b.scenes)&&b.scenes.length===4&&Array.isArray(b.pos)&&b.pos.length===4; }
-if(!bookOk(BOOK)) BOOK=JSON.parse(JSON.stringify(BOOK_DEF));
+/* 저장 칸이나 불러온 파일의 그림책 자료가 이상해도 화면이 멈추지 않게 바로잡음 */
+function bookFix(b){ const d=BOOK_DEF, str=(v,n)=>(typeof v==='string'?v:(typeof v==='number'?String(v):'')).slice(0,n);
+  const sc=[0,1,2,3].map(i=>{ const s=(b.scenes[i]&&typeof b.scenes[i]==='object')?b.scenes[i]:{}; const snd=str(s.snd,20); const draw=str(s.draw,400000);
+    return {ic:str(s.ic,8)||d.scenes[i].ic,name:str(s.name,10),snd:(snd===''||(/^fx_([a-z]+)$/.test(snd)&&FX[snd.slice(3)]))?snd:d.scenes[i].snd,line:str(s.line,30),draw:/^data:image\/(png|jpeg);base64,/.test(draw)?draw:''}; });
+  const used=new Set(), pos=[];
+  for(let i=0;i<4;i++){ const p=b.pos[i]; let c=Array.isArray(p)?Math.round(+p[0]):NaN, r=Array.isArray(p)?Math.round(+p[1]):NaN;
+    if(!(c>=0&&c<5&&r>=0&&r<3)||used.has(c+','+r)){ c=d.pos[i][0]; r=d.pos[i][1]; }
+    if(used.has(c+','+r)){ outer: for(let rr=0;rr<3;rr++) for(let cc=0;cc<5;cc++) if(!used.has(cc+','+rr)){ c=cc; r=rr; break outer; } }
+    used.add(c+','+r); pos.push([c,r]); }
+  return {scenes:sc,pos:pos}; }
+BOOK=bookOk(BOOK)?bookFix(BOOK):JSON.parse(JSON.stringify(BOOK_DEF));
 let bookSaveT=null;
 function bookSave(){ clearTimeout(bookSaveT); bookSaveT=setTimeout(()=>ST.set('aion910book',BOOK),300); }
 let NOTEF={n:'',fx:'',until:0};
@@ -892,7 +902,7 @@ $('#bvNext').onclick=()=>{ BVI=BVI===3?0:BVI+1; bvRender(); };
 $('#bvSnd').onclick=()=>{ const sc=BOOK.scenes[BVI]; if(sc.snd){ ac(); sndPlay(sc.snd); } if(sc.line) speakKo(sc.line); };
 /* 내 컴퓨터에 저장하기, 불러오기 */
 function projData(){ let blocks=null; try{ blocks=Blockly.serialization.workspaces.save(ws); }catch(e){} return {app:'aion-sim',v:910,saved:new Date().toISOString(),blocks:blocks,sounds:SND.list,look:LOOK,book:BOOK}; }
-function projLoad(d){ stopProgram(true); if(Array.isArray(d.sounds)){ SND.list=[]; sndAdd(d.sounds); sndSave(); } if(d.look){ LOOK.k=d.look.k||''; LOOK.size=(+d.look.size>=50&&+d.look.size<=200)?+d.look.size:100; ST.set('aion910look',LOOK); } if(bookOk(d.book)){ BOOK=d.book; ST.set('aion910book',BOOK); bookStart(); } if(d.blocks&&ws){ ws.clear(); Blockly.serialization.workspaces.load(d.blocks,ws); } sndRender(); lookRender(); bookRender(); placeHome(); blockMission(); }
+function projLoad(d){ stopProgram(true); if(Array.isArray(d.sounds)){ SND.list=[]; sndAdd(d.sounds); sndSave(); } if(d.look){ LOOK.k=LOOKS.some(l=>l.k===d.look.k)?d.look.k:''; LOOK.size=(+d.look.size>=50&&+d.look.size<=200)?+d.look.size:100; ST.set('aion910look',LOOK); } if(bookOk(d.book)){ BOOK=bookFix(d.book); ST.set('aion910book',BOOK); bookStart(); } if(d.blocks&&ws){ ws.clear(); Blockly.serialization.workspaces.load(d.blocks,ws); } sndRender(); lookRender(); bookRender(); placeHome(); blockMission(); }
 $('#saveBtn').onclick=()=>{ const blob=new Blob([JSON.stringify(projData())],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); const who=(me&&me.team&&me.num)?(me.team+'-'+me.num):'my'; a.download='aion_'+who+'.aion'; document.body.appendChild(a); a.click(); setTimeout(()=>{ a.remove(); URL.revokeObjectURL(a.href); },5000); toast('다운로드 폴더에 '+a.download+' 파일로 저장했어요. 다음 시간에 [불러오기]로 열어요.',5000); };
 $('#loadFile').onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(!d||d.app!=='aion-sim') throw 0; projLoad(d); toast('작품을 불러왔어요.'); }catch(err){ toast('아이온 작품 파일(.aion)이 아니에요.'); } }; rd.readAsText(f); };
 /* 말하기 */
@@ -1110,7 +1120,7 @@ async function runProgram(){
       try{ await Promise.all(hats.map(h=>execChain(h.getNextBlock(),tok))); break; }
       catch(e){ if(e==='RESTART'){ await sleep(20,tok); continue; } if(e==='BREAK') break; throw e; }
     }
-    if(khats.length){ KEYRUN.live={}; toast(hats.some(h=>h.getNextBlock())?'숫자 키도 눌러 봐요. 다 하면 ■ 멈추기를 눌러요.':'이제 숫자 키를 눌러 연주해요. 다 하면 ■ 멈추기를 눌러요.',3500); while(true) await sleep(200,tok); }
+    if(khats.length&&(curMap==='stage9'||curMap==='street9')){ KEYRUN.live={}; toast(hats.some(h=>h.getNextBlock())?'숫자 키도 눌러 봐요. 다 하면 ■ 멈추기를 눌러요.':'이제 숫자 키를 눌러 연주해요. 다 하면 ■ 멈추기를 눌러요.',3500); while(true) await sleep(200,tok); }
   }catch(e){ ended=(e==='STOP')?'stop':'err'; if(e!=='STOP') console.error(e); }
   if(RUN===tok){ RUN=null; setRunning(false); hl(null); }
   if(ended==='done'){ waitStopThenJudge(tok); }
@@ -1689,7 +1699,7 @@ function codeSummary(){
   }catch(e){ return ''; }
 }
 setInterval(()=>{ if(!FB.ok||!FB.joined) return; const st={mode:mode,map:curMap,run:!!(RUN||card.running||(mode==='sumo'&&SUMO.on)),code:codeSummary()}; const j=JSON.stringify(st); if(j===lastRep) return; lastRep=j; fbMine(st); },3000);
-function sendSnap(){ if(!FB.ok||!FB.joined) return; try{ const W=360, H=Math.max(1,Math.round(W*cv.height/cv.width)); const c=document.createElement('canvas'); c.width=W; c.height=H; c.getContext('2d').drawImage(cv,0,0,W,H); fref('snap/'+sid()).set({img:c.toDataURL('image/jpeg',0.6),t:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{}); }catch(e){} }
+function sendSnap(){ if(!FB.ok||!FB.joined) return; try{ let src=cv; if(window.V3&&V3.active()&&V3.snap){ try{ src=V3.snap(); }catch(e){ src=cv; } } const W=360, H=Math.max(1,Math.round(W*src.height/src.width)); const c=document.createElement('canvas'); c.width=W; c.height=H; const g2=c.getContext('2d'); g2.fillStyle='#ffffff'; g2.fillRect(0,0,W,H); g2.drawImage(src,0,0,W,H); fref('snap/'+sid()).set({img:c.toDataURL('image/jpeg',0.6),t:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{}); }catch(e){} }
 
 /* ───────── 7, 8차시 수업 화면 ───────── */
 $$('#m4pick button').forEach(b=>b.onclick=()=>{ if(M4===b.dataset.v) return; M4=b.dataset.v; stopProgram(true); placeHome(); blockMission(); toast(M4==='rja'?'ㄹ자 달리기: 깃발 도착점까지 가요.':'순찰 미션으로 돌아왔어요.'); });
@@ -1713,6 +1723,6 @@ function loadScript(src){ return new Promise((res,rej)=>{ const s=document.creat
 fbInit();
 (async()=>{ try{ await loadScript('https://cdn.jsdelivr.net/npm/blockly@10.4.3/blockly_compressed.js'); await loadScript('https://cdn.jsdelivr.net/npm/blockly@10.4.3/msg/ko.js'); }catch(e){ console.error('blockly load fail',e); } initBlockly(); })();
 </script>
-<script type="module" src="sim3d.js?v=1"></script>
+<script type="module" src="sim3d.js?v=2"></script>
 </body>
 </html>

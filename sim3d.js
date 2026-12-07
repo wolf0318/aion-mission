@@ -16,7 +16,20 @@ const store = {
 };
 
 /* ── 렌더러 ── */
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+let renderer = null;
+const glTest = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+if (!glTest) console.warn('이 컴퓨터에서는 3D 화면을 켤 수 없어 2D 화면으로 보여요.');
+else try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); }
+catch (e) { console.warn('이 컴퓨터에서는 3D 화면을 켤 수 없어 2D 화면으로 보여요.'); }
+if (renderer) {
+  try { main(); }
+  catch (e) {
+    console.warn('3D 화면을 준비하지 못해 2D 화면으로 보여요.', e);
+    try { renderer.domElement.remove(); const b = document.getElementById('v3bar'); if (b) b.remove(); wrapEl.classList.remove('v3on'); } catch (e2) {}
+    window.V3 = undefined;
+  }
+}
+function main() {
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
@@ -68,7 +81,7 @@ function emo(e) {
   const p = 3, w = x1 - x0 + 1 + p * 2, h = y1 - y0 + 1 + p * 2;
   const t = document.createElement('canvas'); t.width = w; t.height = h;
   t.getContext('2d').drawImage(c, x0 - p, y0 - p, w, h, 0, 0, w, h);
-  const tx = new THREE.CanvasTexture(t); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+  const tx = new THREE.CanvasTexture(t); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.userData.keep = true;
   return (EMO[e] = { tex: tx, asp: w / h });
 }
 let GLOW = null;
@@ -78,7 +91,7 @@ function glowTex() {
   const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.65)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-  GLOW = new THREE.CanvasTexture(c); return GLOW;
+  GLOW = new THREE.CanvasTexture(c); GLOW.userData.keep = true; return GLOW;
 }
 const NOTE_TX = {};
 function noteTex(ch, col) {
@@ -86,7 +99,7 @@ function noteTex(ch, col) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   g.font = 'bold 104px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 12; g.strokeStyle = '#ffffff'; g.strokeText(ch, 64, 70); g.fillStyle = col; g.fillText(ch, 64, 70);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (NOTE_TX[k] = t);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.keep = true; return (NOTE_TX[k] = t);
 }
 const MATS = {};
 function pmat(col, rough) { rough = rough === undefined ? 0.36 : rough; const k = col + '_' + rough; if (!MATS[k]) MATS[k] = new THREE.MeshStandardMaterial({ color: col, roughness: rough, metalness: 0, envMapIntensity: 0.85 }); return MATS[k]; }
@@ -222,10 +235,12 @@ const SIDE = { stage9: 0x8a5a2e, street9: 0x8f97a3, book10: 0xe9dfc8 };
 const bbGeo = new THREE.PlaneGeometry(1, 1); bbGeo.translate(0, 0.5, 0);
 const wx = x => x - Wd.w / 2, wz = y => y - Wd.h / 2;
 function drawTex() { texG.setTransform(1, 0, 0, 1, 0, 0); texG.clearRect(0, 0, texCv.width, texCv.height); try { mapTex(texG); } catch (e) { console.warn(e); } }
+function disposeMat(mt) { for (const k of ['map', 'alphaMap']) { const t = mt[k]; if (t && !t.userData.keep) t.dispose(); } mt.dispose(); }
 function disposeTree(o) {
   o.traverse(n => {
     if (n.geometry && n.geometry !== bbGeo) n.geometry.dispose();
-    if (n.material) (Array.isArray(n.material) ? n.material : [n.material]).forEach(mt => mt.dispose());
+    if (n.material) (Array.isArray(n.material) ? n.material : [n.material]).forEach(disposeMat);
+    if (n.customDepthMaterial) n.customDepthMaterial.dispose();
   });
 }
 function billboard(e, size, x, y) {
@@ -368,8 +383,8 @@ const bar = document.createElement('div'); bar.id = 'v3bar';
 bar.innerHTML = '<button type="button" data-v="3d" title="지도 전체를 3D로 봐요">3D</button><button type="button" data-v="follow" title="아이온 뒤에서 따라가며 봐요">따라가기</button><button type="button" data-v="2d" title="위에서 내려다본 평면 그림으로 봐요">2D</button>';
 wrapEl.appendChild(bar);
 let tipEl = null;
-function setView(v) {
-  CAM.mode = v; store.set('aion3d', v);
+function setView(v, noSave) {
+  CAM.mode = v; if (!noSave) store.set('aion3d', v);
   bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   const on = v !== '2d' && glOK; glc.style.display = on ? '' : 'none'; wrapEl.classList.toggle('v3on', on); CAM.snap = true; CAM.dirty = true;
   if (on && !tipEl) {
@@ -401,13 +416,16 @@ cv2.addEventListener('wheel', e => {
 cv2.addEventListener('dblclick', () => { if (!active()) return; CAM.yaw = 0; CAM.pitch = 54 * D2R; CAM.zoom = 1; CAM.fyaw = 0; CAM.fp = 24 * D2R; CAM.fz = 1; CAM.dirty = true; });
 
 /* ── 화면 좌표를 지도 좌표로 ── */
+let lastGP = null;
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new V(0, 1, 0), 0);
 function toMap3(clientX, clientY) {
   const r = glc.getBoundingClientRect();
   ndc.set((clientX - r.left) / r.width * 2 - 1, -(clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(ndc, camera);
   const p = new V(); const hitG = ray.ray.intersectPlane(ground, p);
-  const gp = hitG ? { x: p.x + Wd.w / 2, y: p.z + Wd.h / 2 } : { x: -1e6, y: -1e6 };
+  let gp;
+  if (hitG) { gp = { x: p.x + Wd.w / 2, y: p.z + Wd.h / 2 }; if (dragBot || BKDRAG) lastGP = gp; }
+  else gp = (dragBot || BKDRAG) && lastGP ? lastGP : { x: -1e6, y: -1e6 };
   if (!dragBot && !BKDRAG && ray.intersectObject(A.root, true).length) {
     if (Math.hypot(gp.x - R.x, gp.y - R.y) < ROBOT_W * pxcm() * 0.5) return gp;
     return { x: R.x, y: R.y };
@@ -526,5 +544,11 @@ function overlays(now) {
   }
 }
 
-window.V3 = { active, frame, toMap: toMap3, setView, get mode() { return CAM.mode; }, renderer, scene, camera, A };
+function snap() {
+  const c = document.createElement('canvas'); c.width = glc.width; c.height = glc.height; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, c.height); gr.addColorStop(0, '#f3f6fa'); gr.addColorStop(1, '#c9d4e1'); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+  renderer.render(scene, camera); g.drawImage(glc, 0, 0); g.drawImage(cv2, 0, 0, c.width, c.height); return c;
+}
+window.V3 = { active, frame, snap, toMap: toMap3, setView, get mode() { return CAM.mode; }, renderer, scene, camera, A };
 setView(CAM.mode);
+}
