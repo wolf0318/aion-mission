@@ -75,7 +75,7 @@ td:first-child{white-space:nowrap;font-weight:700}
       <h2 style="margin-top:16px">알림 보내기</h2>
       <div class="row"><input type="text" id="noticeIn" placeholder="예: 이제 그림책 길을 해요!" maxlength="80" aria-label="알림 내용"><button class="btn go" id="noticeBtn" type="button">보내기</button></div>
       <h2 style="margin-top:16px">모두 같은 화면으로</h2>
-      <div class="row"><button class="btn navy" id="step1" type="button">① 9차시 키보드 트럼펫</button><button class="btn navy" id="step2" type="button">② 9차시 우리 동네 배경음악</button><button class="btn navy" id="step3" type="button">③ 10차시 그림책 길 따라가기</button></div>
+      <div class="row"><button class="btn navy" id="step1" type="button">① 9차시 키보드 트럼펫</button><button class="btn navy" id="step2" type="button">② 9차시 우리 동네 배경음악</button><button class="btn navy" id="step3" type="button">③ 10차시 소리 그림책 만들기</button></div>
       <p class="hint">누르면 모든 학생 화면이 그 활동과 지도로 바뀌어요. 학생 화면 위쪽의 ① ② ③과 같아요.</p>
       <div style="display:none"><div class="row"><select id="goSel" aria-label="보낼 활동"><option value="block">블록 코딩</option><option value="card">카드 길 찾기</option><option value="joy">조이스틱 운전</option><option value="sumo">자리 뺏기 씨름</option></select><button class="btn" id="goBtn" type="button">이 활동으로 보내기</button></div>
       <div class="row"><select id="mapSel" aria-label="바꿀 지도"><option value="mat3">놀이 자료 3 (할머니 댁)</option><option value="mat2">놀이 자료 2 (길 찾기, 약국)</option><option value="mat4">놀이 자료 4 (도로 운전)</option><option value="ex">소리풍경지도 (예시)</option><option value="a3">소리풍경지도 (A3 빈 지도)</option><option value="paper">흰 종이 (그림 그리기)</option><option value="mugung">무궁화 꽃 놀이 (손 인식)</option></select><button class="btn" id="mapBtn" type="button">이 지도로 바꾸기</button></div>
@@ -129,10 +129,10 @@ $('#gform').addEventListener('submit',async e=>{ e.preventDefault(); const msg=$
 window.addEventListener('load',()=>{ if(gateOK()) unlock(); else $('#gpin').focus(); });
 
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const BADGE={trumpet9:'빠라바빰',nabi9:'나비야',bgm9:'배경음악',book10:'그림책 길',rest:'식당 안내',race:'짝짓기 달리기',letter:'편지 배달',olym:'AI 올림픽',grandma:'할머니 댁',pharmacy:'약국',card1:'카드 ➊',card2:'카드 ➋',card3:'카드 ➊+➋',road:'도로 규칙',road2:'도로 도착',patrol:'거리 순찰',rja:'ㄹ자 달리기',mugung:'무궁화 꽃'};
+const BADGE={trumpet9:'빠라바빰',nabi9:'나비야',bgm9:'배경음악',book10:'소리 그림책',rest:'식당 안내',race:'짝짓기 달리기',letter:'편지 배달',olym:'AI 올림픽',grandma:'할머니 댁',pharmacy:'약국',card1:'카드 ➊',card2:'카드 ➋',card3:'카드 ➊+➋',road:'도로 규칙',road2:'도로 도착',patrol:'거리 순찰',rja:'ㄹ자 달리기',mugung:'무궁화 꽃'};
 const GN={fist:'✊ 쥔 손',open:'✋ 편 손',up:'👍 엄지 위로',down:'👎 엄지 아래로',point:'☝️ 검지 위로',v:'✌️ 브이',love:'🤟 사랑해'};
 const MODEN={block:'블록 코딩',card:'카드 길 찾기',joy:'조이스틱',sumo:'씨름'};
-const MAPN={stage9:'키보드 트럼펫',street9:'우리 동네 배경음악',book10:'그림책 길',rest:'식당 자리 안내',race:'짝짓기 달리기',olym:'편지 배달, AI 올림픽',mat2:'놀이 자료 2',mat3:'놀이 자료 3',mat4:'놀이 자료 4',ex:'소리풍경 예시',a3:'A3 빈 지도',paper:'흰 종이',mine:'내 지도 사진',sumo:'경기장',mugung:'무궁화 꽃'};
+const MAPN={stage9:'키보드 트럼펫',street9:'우리 동네 배경음악',book10:'소리 그림책',rest:'식당 자리 안내',race:'짝짓기 달리기',olym:'편지 배달, AI 올림픽',mat2:'놀이 자료 2',mat3:'놀이 자료 3',mat4:'놀이 자료 4',ex:'소리풍경 예시',a3:'A3 빈 지도',paper:'흰 종이',mine:'내 지도 사진',sumo:'경기장',mugung:'무궁화 꽃'};
 const ALL={block:true,card:true,joy:true,sumo:true};
 let db=null, D={students:{},clear:{},control:{},snap:{},hand:{},mg:{}}, handSeen={};
 const ref=p=>db.ref(BASE+(p?'/'+p:''));
