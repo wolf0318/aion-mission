@@ -95,6 +95,12 @@ h2{font-size:19px;margin:4px 0 10px;color:var(--navy)}
 #faceMan[hidden]{display:none}
 #faceMan button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700;cursor:pointer}
 #faceMan button.on{background:#c2410c;border-color:#c2410c;color:#fff}
+#keys9{display:inline-flex;align-items:center;gap:3px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#keys9[hidden]{display:none}
+#keys9 b{color:var(--navy);font-size:14px;margin-right:2px}
+#keys9 button{min-width:40px;height:42px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:17px;font-weight:800;line-height:1.05;cursor:pointer;color:var(--ink);padding:2px 4px}
+#keys9 button small{display:block;font-size:11px;font-weight:700;color:var(--muted)}
+#keys9 button.on{background:#ffd84d;border-color:#d4a500}
 #drivePad{display:inline-flex;align-items:center;gap:4px;touch-action:none;user-select:none;-webkit-user-select:none}
 #drivePad[hidden]{display:none}
 #drivePad b{color:var(--navy);font-size:14px}
@@ -333,7 +339,7 @@ h2{font-size:19px;margin:4px 0 10px;color:var(--navy)}
       <div id="faceMan" hidden></div>
     </div>
     <div id="stageWrap"><canvas id="stage"></canvas><div id="big"></div><div id="ticker"></div></div>
-    <div id="status"><span id="stPos"></span><span id="stMove"></span><span id="stLed"></span><span id="drivePad" hidden><b>조종</b><button class="l" data-k="left" type="button">←</button><button class="u" data-k="up" type="button">↑</button><button class="d" data-k="down" type="button">↓</button><button class="r" data-k="right" type="button">→</button><small>화살표 키도 돼요</small></span><button id="sayMute" type="button">말소리: 켜짐</button></div>
+    <div id="status"><span id="stPos"></span><span id="stMove"></span><span id="stLed"></span><span id="drivePad" hidden><b>조종</b><button class="l" data-k="left" type="button">←</button><button class="u" data-k="up" type="button">↑</button><button class="d" data-k="down" type="button">↓</button><button class="r" data-k="right" type="button">→</button><small>화살표 키도 돼요</small></span><span id="keys9" hidden><b>숫자 키</b><button type="button" data-k="1">1<small>도</small></button><button type="button" data-k="2">2<small>레</small></button><button type="button" data-k="3">3<small>미</small></button><button type="button" data-k="4">4<small>파</small></button><button type="button" data-k="5">5<small>솔</small></button><button type="button" data-k="6">6<small>라</small></button><button type="button" data-k="7">7<small>시</small></button><button type="button" data-k="8">8<small>높은도</small></button></span><button id="sayMute" type="button">말소리: 켜짐</button></div>
   </section>
 </main>
 <div id="toast"></div>
@@ -356,7 +362,7 @@ h2{font-size:19px;margin:4px 0 10px;color:var(--navy)}
 <script src="sim-assets.js"></script>
 <script>
 'use strict';
-const LESSON=!/[?&]all=1(&|$)/.test(location.search); /* 기본은 7, 8차시 수업용 화면. 주소 끝에 ?all=1 을 붙이면 지난 기능까지 모두 */
+const LESSON=!/[?&]all=1(&|$)/.test(location.search); /* 기본은 9, 10차시 수업용 화면. 주소 끝에 ?all=1 을 붙이면 지난 기능까지 모두 */
 /* ───────── 그림 ───────── */
 const IMG_SRC=window.SIM_IMG||{mat2:'',mat3:'',mat4:'',a3:'',ex:'',robot:''};
 const IMGS={};
@@ -375,9 +381,12 @@ const MAPS={
   rest:{name:'식당 자리 안내 (놀이 자료 4)',img:'mat4',w:1500,h:994,cm:60,start:{x:755,y:313,h:90}},
   race:{name:'짝짓기 달리기 (얼굴 인식)',img:null,w:1500,h:700,cm:120,start:{x:110,y:350,h:0}},
   olym:{name:'편지 배달, AI 올림픽 (색깔 카드)',img:'mat4',w:1500,h:994,cm:60,start:{x:162,y:820,h:-90}},
+  stage9:{name:'9차시 키보드 트럼펫 무대',img:null,w:1500,h:820,cm:100,start:{x:750,y:420,h:-90}},
+  street9:{name:'9차시 우리 동네 배경음악 길',img:null,w:1500,h:700,cm:75,start:{x:150,y:410,h:0}},
+  book10:{name:'10차시 그림책 길',img:null,w:1500,h:900,cm:100,start:{x:150,y:750,h:0}},
   sumo:{name:'씨름 경기장',img:null,w:900,h:900,cm:36,start:{x:450,y:450,h:0},hidden:true}
 };
-if(LESSON) ['mat2','mat3','ex','a3','paper','mine'].forEach(k=>{ if(MAPS[k]) MAPS[k].hidden=true; });
+if(LESSON) ['mat2','mat3','mat4','ex','a3','paper','mine','mugung','rest','race','olym'].forEach(k=>{ if(MAPS[k]) MAPS[k].hidden=true; });
 /* 놀이 자료 2 격자: 세로 길 x, 가로 길 y */
 const G2={xs:[176,464,751,1038,1326],ys:[214,500,788],cell:287};
 const PLACES={
@@ -413,7 +422,7 @@ const sleepRaw=ms=>new Promise(r=>setTimeout(r,ms));
 const ROBOT_L=10.4, ROBOT_W=11.5;            // cm
 const V100=15.4, S100=72;                     // 100%일 때 앞으로 cm/초, 제자리 회전 도/초
 const PEN_OFF={a:-2,b:-7.5};                // 펜 위치(앞뒤, 좌우) cm
-let curMap=LESSON?'rest':'mat3';
+let curMap=LESSON?'stage9':'mat3';
 function M(){ return MAPS[curMap]; }
 function pxcm(){ const m=M(); return m.w/m.cm; }
 const R={x:110,y:488,h:0,v:0,w:0,led:null,blink:false,on:true};
@@ -492,6 +501,9 @@ function render(){
   if(curMap==='sumo'){ renderSumo(g); requestAnimationFrame(render); return; }
   if(curMap==='mugung') drawMugung(g);
   if(curMap==='race') drawRace(g);
+  if(curMap==='stage9') drawStage9(g);
+  if(curMap==='street9') drawStreet9(g);
+  if(curMap==='book10') drawBook10(g);
   const im=m.img?IMGS[m.img]:null;
   if(im && im.complete && im.naturalWidth) g.drawImage(im,0,0,m.w,m.h);
   else if(m.img==='mine'){ g.fillStyle='#f1f4f8'; g.fillRect(0,0,m.w,m.h); g.fillStyle='#5b6b7b'; g.font='bold 48px Malgun Gothic, sans-serif'; g.textAlign='center'; g.fillText('위쪽 [지도 사진 고르기]로 사진을 골라요',m.w/2,m.h/2); }
@@ -504,8 +516,9 @@ function render(){
   if(showTrail && trail.length>1){ g.strokeStyle='rgba(224,74,63,.75)'; g.lineWidth=Math.max(2,0.35*pxcm()); g.setLineDash([1.2*pxcm(),0.8*pxcm()]); g.lineJoin='round'; g.beginPath(); g.moveTo(trail[0].x,trail[0].y); for(const p of trail) g.lineTo(p.x,p.y); g.lineTo(R.x,R.y); g.stroke(); g.setLineDash([]); }
   drawRobot(g,R.x,R.y,R.h);
   if(curMap==='mugung') drawMugungTop(g);
-  drawSay(g);
+  drawSay(g); drawNote(g);
   { const dp=$('#drivePad'), on=driveOn(); if(dp.hidden===on) dp.hidden=!on; }
+  { const kp=$('#keys9'), on=mode==='block'&&(curMap==='stage9'||curMap==='street9'); if(kp&&kp.hidden===on) kp.hidden=!on; }
   if(penOn){ const p=penPoint(R.x,R.y,R.h*Math.PI/180); g.fillStyle=penColor; g.beginPath(); g.arc(p.x,p.y,0.6*pxcm(),0,Math.PI*2); g.fill(); }
   statusLine();
   requestAnimationFrame(render);
@@ -524,10 +537,10 @@ let mission=null; // {text, check:fn, marks:[{x,y,name,r}]}
 let visited={};
 let M4='patrol';
 function m4ui(){ const pk=$('#m4pick'); if(!pk) return; pk.hidden=!(mode==='block'&&curMap==='mat4'); pk.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===M4)); }
-function missionReset(){ visited={}; $('#missionRes').textContent=''; FACE.decided=0; REC.order=false; LET.blue=false; LET.done=false; OLY.p=0; OLY.need=false; RACE.hit=false; if(mission&&mission.olym) olymText(); }
+function missionReset(){ visited={}; VORDER=[]; NOTE9.hist=[]; NOTE9.played=0; NOTE9.ok=false; NOTE9.shown=false; NOTE9.nabi=false; NOTE9.moved=false; ST9.hit=false; $('#missionRes').textContent=''; FACE.decided=0; REC.order=false; LET.blue=false; LET.done=false; OLY.p=0; OLY.need=false; RACE.hit=false; if(mission&&mission.olym) olymText(); }
 function setMission(ms){ mission=ms; const box=$('#mission'); if(!ms){ box.classList.remove('on'); return; } box.classList.add('on'); $('#missionText').textContent=ms.text; $('#missionRes').textContent=''; }
 function near(p,rcm){ return Math.hypot(R.x-p.x,R.y-p.y)<=rcm*pxcm(); }
-function missionTrack(){ if(curMap==='race'&&!RACE.hit&&R.x>=RACE.finish&&mode==='block'){ RACE.hit=true; setTimeout(()=>{ stopProgram(true); missionJudge(); },0); } if(!mission||!mission.marks) return; for(const mk of mission.marks){ if(near(mk,mk.r||6)) visited[mk.name]=true; } }
+function missionTrack(){ if(RUN&&(R.v||R.w)) NOTE9.moved=true; if(curMap==='street9'&&!ST9.hit&&R.x>=ST9.finish&&mode==='block'){ ST9.hit=true; setTimeout(()=>{ stopProgram(true); missionJudge(); },0); } if(curMap==='race'&&!RACE.hit&&R.x>=RACE.finish&&mode==='block'){ RACE.hit=true; setTimeout(()=>{ stopProgram(true); missionJudge(); },0); } if(!mission||!mission.marks) return; for(const mk of mission.marks){ if(!visited[mk.name]&&near(mk,mk.r||6)){ visited[mk.name]=true; VORDER.push(mk.name); } } }
 function drawMissionMarks(g){ if(!mission||!mission.marks) return; const k=pxcm(); for(const mk of mission.marks){ if(mk.hide) continue; g.save(); g.strokeStyle=visited[mk.name]?'#2e9e44':'#e04a3f'; g.lineWidth=0.35*k; g.setLineDash([0.9*k,0.6*k]); g.beginPath(); g.arc(mk.x,mk.y,(mk.r||6)*k,0,Math.PI*2); g.stroke(); g.setLineDash([]); g.fillStyle='rgba(255,255,255,.9)'; g.font='bold '+Math.round(1.6*k)+'px Malgun Gothic, sans-serif'; g.textAlign='center'; const tw=g.measureText(mk.name).width; g.fillRect(mk.x-tw/2-0.4*k,mk.y-(mk.r||6)*k-2.4*k,tw+0.8*k,2.1*k); g.fillStyle=visited[mk.name]?'#2e9e44':'#e04a3f'; g.fillText(mk.name,mk.x,mk.y-(mk.r||6)*k-0.8*k); g.restore(); } }
 function missionJudge(){ if(!mission||!mission.check) return; const r=mission.check(); if(r===true){ $('#missionRes').textContent='★ 성공!'; $('#missionRes').style.color='#2e9e44'; okTone(); big('미션 성공!'); if(mission.key) reportClear(mission.key,mission.label); } else if(typeof r==='string'){ $('#missionRes').textContent=r; $('#missionRes').style.color='#e04a3f'; } }
 function blockMission(){
@@ -541,6 +554,9 @@ function blockMission(){
   else if(curMap==='rest') setMission({key:'rest',label:'식당 자리 안내',text:'식당 미션: 손님 얼굴이 1명이면 작은 테이블, 2명 이상이면 큰 테이블로 안내해요. 주문은 손가락으로 받아요 (검지 국수, 브이 김밥).',marks:[{x:162,y:313,name:'작은 테이블',r:5},{x:1338,y:313,name:'큰 테이블',r:5}],check:restCheck});
   else if(curMap==='race') setMission({key:'race',label:'짝짓기 달리기',text:'짝짓기 달리기: 선생님이 부른 수만큼 친구와 얼굴을 보여 주면 아이온이 달려요. 결승선까지 가요.',check:()=>R.x>=RACE.finish?true:'결승선까지 가지 못했어요. 얼굴 수를 맞춰 다시 달려 봐요.'});
   else if(curMap==='olym') olymMission();
+  else if(curMap==='stage9') setMission({key:'trumpet9',label:'빠라바빰 연주',text:'무대 미션: 숫자 키를 누르면 소리가 나고 아이온이 춤추게 만들어요. 1 3 5 8을 차례로 눌러 빠라바빰을 연주해요.',check:()=>NOTE9.ok?(NOTE9.shown?null:true):'1 3 5 8 (도 미 솔 높은 도) 순서로 연주해 봐요. ▶ 시작하기를 누른 뒤 숫자 키를 눌러요.'});
+  else if(curMap==='street9') setMission({key:'bgm9',label:'우리 동네 배경음악',text:'배경음악 미션: ▶ 시작하기를 누르면 반복하기로 음악을 연주하며 깃발까지 가요.',check:street9Check});
+  else if(curMap==='book10') setMission({key:'book10',label:'그림책 길 따라가기',text:'그림책 미션: 코딩 카드 블록으로 집에서 빵집, 놀이터를 들러 학교까지 가요. 장소마다 [말하기]로 들리는 소리를 말해요.',marks:BK.places.map(p=>({x:p.x,y:p.y,name:p.name,r:8,hide:true})),check:book10Check});
   else setMission(null);
   m4ui(); olui();
 }
@@ -583,6 +599,99 @@ function drawRace(g){ const m=MAPS.race, k=m.w/m.cm; g.fillStyle='#e9f5e1'; g.fi
   g.fillStyle='#2e6b2e'; g.fillText('결승선',RACE.finish+12,186);
   g.fillStyle='#1f3a5f'; g.font='bold 34px Malgun Gothic, sans-serif'; g.fillText('선생님이 부른 수만큼 친구와 얼굴을 보여 줘요',m.w/2,90);
   g.font='bold 28px Malgun Gothic, sans-serif'; g.fillStyle='#5b6b7b'; g.fillText('🙂 1명    👫 2명    👨‍👩‍👦 3명',m.w/2,600); }
+/* ───────── 9, 10차시: 키보드 트럼펫, 배경음악, 그림책 길 ───────── */
+let VORDER=[];
+const NOTE9={hist:[],played:0,ok:false,shown:false,nabi:false,moved:false};
+const ST9={finish:1250,hit:false};
+const NN={'1':'도','2':'레','3':'미','4':'파','5':'솔','6':'라','7':'시','8':'높은 도'};
+const SNDOPT=[['피아노 04_도','1'],['피아노 05_레','2'],['피아노 06_미','3'],['피아노 07_파','4'],['피아노 08_솔','5'],['피아노 09_라','6'],['피아노 10_시','7'],['피아노 11_높은도','8']];
+let NOTEF={n:'',until:0};
+function playNote(n){ const f={'1':262,'2':294,'3':330,'4':349,'5':392,'6':440,'7':494,'8':523}[n]; if(!f) return; tone(f,0.6,'triangle',0.11); tone(f*2,0.25,'sine',0.02); NOTEF={n:n,until:performance.now()+750}; NOTE9.hist.push(n); if(NOTE9.hist.length>40) NOTE9.hist.splice(0,10); NOTE9.played++; if(curMap==='stage9'&&mode==='block') stage9Check(); }
+function stage9Check(){ const s=NOTE9.hist.join('');
+  if(!NOTE9.ok&&s.endsWith('1358')){ NOTE9.ok=true; missionJudge(); NOTE9.shown=true; setTimeout(()=>toast('도전: 나비야 (5 3 3, 4 2 2, 1 2 3 4, 5 5 5)도 연주해 봐요.',5000),1600); if(!NOTE9.moved) setTimeout(()=>toast('키를 누를 때 아이온도 움직이게 [로봇 제어하기] 블록을 붙여 봐요.',4500),7000); }
+  if(!NOTE9.nabi&&s.endsWith('5334221234555')){ NOTE9.nabi=true; setTimeout(()=>{ okTone(); big('나비야 연주 성공!'); },400); reportClear('nabi9','나비야 연주'); } }
+function street9Check(){ if(R.x<ST9.finish) return '깃발까지 가지 못했어요. 반복 횟수나 속도를 바꿔 봐요.'; if(NOTE9.played<4) return '깃발에는 왔어요! 이번에는 [소리 재생하기]로 음악을 연주하며 가요.'; if(!usedBlock('loop_n')&&!usedBlock('loop_forever')) setTimeout(()=>toast('성공! [반복하기]로 같은 가락을 되풀이하면 코드가 짧아져요.',4500),900); return true; }
+const BK={x0:150,y0:150,cell:300,cols:5,rows:3,places:[{name:'집',ic:'🏠',lab:'① 집 (출발)',c:0,r:2},{name:'빵집',ic:'🍞',lab:'② 빵집',c:2,r:2},{name:'놀이터',ic:'🎠',lab:'③ 놀이터',c:2,r:0},{name:'학교',ic:'🏫',lab:'④ 학교 (도착)',c:4,r:0}]};
+BK.places.forEach(p=>{ p.x=BK.x0+p.c*BK.cell; p.y=BK.y0+p.r*BK.cell; });
+function book10Check(){ const o=VORDER.filter(n=>n!=='집'); const sch=BK.places[3];
+  if(!visited['빵집']) return '빵집을 들르지 않았어요. 첫 번째 들를 곳은 빵집이에요.';
+  if(!visited['놀이터']) return '빵집 다음에 놀이터를 들러요.';
+  if(o.indexOf('빵집')>o.indexOf('놀이터')) return '놀이터보다 빵집을 먼저 들러요.';
+  if(!near(sch,8)) return '학교에 닿지 못했어요. 카드 순서를 손가락으로 따라가며 고쳐 봐요.';
+  if(!usedBlock('say')) setTimeout(()=>toast('도착 성공! 장소마다 [말하기]로 들리는 소리도 말해 봐요.',4500),900);
+  return true; }
+function bkCell(){ const c=Math.max(0,Math.min(BK.cols-1,Math.round((R.x-BK.x0)/BK.cell))), r=Math.max(0,Math.min(BK.rows-1,Math.round((R.y-BK.y0)/BK.cell))); return {c:c,r:r,x:BK.x0+c*BK.cell,y:BK.y0+r*BK.cell}; }
+async function cardStep(kind,tok){
+  stopMotion();
+  const book=curMap==='book10';
+  if(book){ const c=bkCell(); R.x=c.x; R.y=c.y; }
+  const from=Math.round(R.h/90)*90; R.h=((from%360)+540)%360-180;
+  if(kind==='F'){
+    const rad=R.h*Math.PI/180, dx=Math.round(Math.cos(rad)), dy=Math.round(Math.sin(rad)), k=pxcm();
+    const dist=book?BK.cell:20*k;
+    if(book){ const c=bkCell(), nc=c.c+dx, nr=c.r+dy;
+      if(nc<0||nr<0||nc>=BK.cols||nr>=BK.rows){ R.v=10; R.w=0; lastT=performance.now(); await sleep(220,tok); stopMotion(); R.x=c.x; R.y=c.y; warnTone(); $('#missionRes').textContent='길 밖이에요! 틀린 카드를 찾아 고쳐 봐요.'; $('#missionRes').style.color='#e04a3f'; toast('길 밖으로 나가는 카드가 있어요. 틀린 곳을 찾아 고치는 것이 디버깅이에요.',4000); tok.stop=true; throw 'STOP'; } }
+    const sx=R.x, sy=R.y; R.v=dist/k/0.8; R.w=0; lastT=performance.now();
+    await sleep(800,tok); stopMotion();
+    R.x=sx+dx*dist; R.y=sy+dy*dist; missionTrack();
+  } else {
+    R.v=0; R.w=(kind==='L'?-1:1)*180; lastT=performance.now();
+    await sleep(500,tok); stopMotion();
+    const to=from+(kind==='L'?-90:90); R.h=((to%360)+540)%360-180;
+  }
+}
+const KEYRUN={warn:-1e9,live:{}};
+function flashKey(k){ const b=document.querySelector('#keys9 button[data-k="'+k+'"]'); if(b){ b.classList.add('on'); setTimeout(()=>b.classList.remove('on'),220); } }
+function keyFire(k){
+  if(mode!=='block'||!ws) return; if(typeof ctl!=='undefined'&&ctl.lock) return;
+  flashKey(k);
+  const all=ws.getTopBlocks(true).filter(b=>b.type==='key_hat');
+  if(!RUN){ if(curMap!=='stage9'&&curMap!=='street9') return; if(performance.now()-KEYRUN.warn>3500){ KEYRUN.warn=performance.now(); toast(all.length?'먼저 ▶ 시작하기를 눌러요. 그다음 숫자 키를 눌러요.':'[시작] 꾸러미의 「숫자 키를 눌렀을 때」 블록을 가져와요.',3000); } return; }
+  const tok=RUN; ac();
+  all.filter(h=>h.getFieldValue('K')===k).forEach(h=>{ const n=KEYRUN.live[h.id]||0; if(n>=4) return; KEYRUN.live[h.id]=n+1; execChain(h.getNextBlock(),tok).catch(e=>{ if(e!=='STOP'&&e!=='BREAK'&&e!=='RESTART') console.error(e); }).finally(()=>{ KEYRUN.live[h.id]=Math.max(0,(KEYRUN.live[h.id]||1)-1); }); });
+}
+window.addEventListener('keydown',e=>{ if(e.repeat||e.ctrlKey||e.altKey||e.metaKey) return; const t=e.target; if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable)) return;
+  let k=null; if(/^[1-8]$/.test(e.key)) k=e.key; else if(/^Numpad[1-8]$/.test(e.code)) k=e.code.slice(6); else if(e.code==='Space'||e.key===' ') k='space'; if(!k||mode!=='block') return;
+  if(k==='space'){ if(!(RUN&&ws&&ws.getTopBlocks(true).some(b=>b.type==='key_hat'&&b.getFieldValue('K')==='space'))) return; e.preventDefault(); }
+  keyFire(k); });
+function drawNote(g){ if(!NOTEF.n||performance.now()>NOTEF.until||mode!=='block') return; const k=pxcm(), m=M(); g.save(); const fs=Math.max(30,Math.round(3*k)); g.font='bold '+fs+'px Malgun Gothic, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; const t='♪ '+NN[NOTEF.n]; const a=1-Math.max(0,(performance.now()-(NOTEF.until-750))/750); const x=Math.max(fs*2,Math.min(m.w-fs*2,R.x+ROBOT_L*k*0.7)), y=curMap==='street9'?Math.min(m.h-fs,R.y+ROBOT_W*k*0.8+(1-a)*fs):Math.max(fs,R.y-ROBOT_W*k*0.7-(1-a)*fs); g.globalAlpha=Math.max(0.15,a); g.lineWidth=fs*0.22; g.strokeStyle='#ffffff'; g.strokeText(t,x,y); g.fillStyle='#d9480f'; g.fillText(t,x,y); g.restore(); }
+function rlab(g,t,x,y,fs,col,bg){ g.font='bold '+fs+'px Malgun Gothic, sans-serif'; const tw=g.measureText(t).width; g.fillStyle=bg||'rgba(255,255,255,.92)'; rr(g,x-tw/2-fs*0.4,y-fs*0.85,tw+fs*0.8,fs*1.3,fs*0.35); g.fill(); g.fillStyle=col; g.textAlign='center'; g.textBaseline='alphabetic'; g.fillText(t,x,y); }
+const EMOJI='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+function drawStage9(g){ const m=MAPS.stage9; g.save();
+  g.fillStyle='#e2b47a'; g.fillRect(0,0,m.w,m.h); g.strokeStyle='rgba(120,72,30,.25)'; g.lineWidth=3; for(let y=110;y<m.h;y+=60){ g.beginPath(); g.moveTo(0,y); g.lineTo(m.w,y); g.stroke(); }
+  for(let y=110,i=0;y<m.h;y+=60,i++){ for(let x=(i%2)*180;x<m.w;x+=360){ g.beginPath(); g.moveTo(x,y); g.lineTo(x,y+60); g.stroke(); } }
+  const rg=g.createRadialGradient(750,420,40,750,420,330); rg.addColorStop(0,'rgba(255,250,210,.75)'); rg.addColorStop(1,'rgba(255,250,210,0)'); g.fillStyle=rg; g.beginPath(); g.arc(750,420,330,0,Math.PI*2); g.fill();
+  g.fillStyle='#b3202a'; g.fillRect(0,0,m.w,92); g.fillStyle='#8f1720'; for(let x=0;x<m.w;x+=75){ g.beginPath(); g.arc(x+37.5,92,37.5,0,Math.PI); g.fill(); }
+  g.fillStyle='#ffe7a3'; g.font='bold 40px Malgun Gothic, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('🎺 우리 동네 작은 음악회',750,48);
+  const kw=100, kx0=750-kw*4, ky=660, kh=130, on=performance.now()<NOTEF.until?NOTEF.n:'';
+  for(let i=1;i<=8;i++){ const x=kx0+(i-1)*kw; g.fillStyle=on===String(i)?'#ffd84d':'#ffffff'; g.strokeStyle='#3d2a14'; g.lineWidth=4; rr(g,x+3,ky,kw-6,kh,10); g.fill(); g.stroke(); g.fillStyle='#1f2937'; g.font='bold 40px Malgun Gothic, sans-serif'; g.textBaseline='alphabetic'; g.fillText(String(i),x+kw/2,ky+56); g.font='bold 24px Malgun Gothic, sans-serif'; g.fillStyle='#6b4a1f'; g.fillText(NN[i],x+kw/2,ky+100); }
+  const hist=NOTE9.hist.slice(-10).map(n=>NN[n]).join(' ');
+  rlab(g,hist?('연주한 음: '+hist):'숫자 키를 누르면 여기에 연주한 음이 보여요',750,140,30,'#5b2c06');
+  g.restore(); }
+function drawStreet9(g){ const m=MAPS.street9; g.save();
+  g.fillStyle='#dff0d0'; g.fillRect(0,0,m.w,255); g.fillStyle='#5b6270'; g.fillRect(0,255,m.w,310); g.fillStyle='#ece5d3'; g.fillRect(0,565,m.w,m.h-565);
+  g.strokeStyle='#ffffff'; g.lineWidth=8; g.setLineDash([46,30]); g.beginPath(); g.moveTo(0,410); g.lineTo(m.w,410); g.stroke(); g.setLineDash([]);
+  g.fillStyle='#c9c1ad'; g.fillRect(0,255,m.w,10); g.fillRect(0,555,m.w,10);
+  g.textAlign='center'; g.textBaseline='middle';
+  [['🏠','우리 집',330],['🍞','빵집',630],['🎠','놀이터',930],['🏫','학교',1230]].forEach(([ic,t,x])=>{ g.font='110px '+EMOJI; g.fillText(ic,x,120); rlab(g,t,x,226,28,'#1f3a5f'); });
+  g.font='70px '+EMOJI; [120,470,800,1100,1420].forEach(x=>g.fillText('🌳',x,640));
+  g.fillStyle='#ffffff'; g.fillRect(60,265,12,290); rlab(g,'출발',66,300,26,'#2e6b2e');
+  for(let y=265,i=0;y<555;y+=22,i++){ g.fillStyle=i%2?'#222':'#fff'; g.fillRect(ST9.finish,y,14,22); g.fillStyle=i%2?'#fff':'#222'; g.fillRect(ST9.finish+14,y,14,22); }
+  g.font='64px '+EMOJI; g.textBaseline='middle'; g.fillText('🚩',ST9.finish+40,215);
+  rlab(g,'도착',ST9.finish+14,300,26,'#b3202a');
+  g.restore(); }
+function drawBook10(g){ const m=MAPS.book10; g.save();
+  g.fillStyle='#fbf6ea'; g.fillRect(0,0,m.w,m.h);
+  g.strokeStyle='#e4d8bd'; g.lineWidth=96; g.lineCap='round';
+  for(let r=0;r<BK.rows;r++){ const y=BK.y0+r*BK.cell; g.beginPath(); g.moveTo(BK.x0,y); g.lineTo(BK.x0+(BK.cols-1)*BK.cell,y); g.stroke(); }
+  for(let c=0;c<BK.cols;c++){ const x=BK.x0+c*BK.cell; g.beginPath(); g.moveTo(x,BK.y0); g.lineTo(x,BK.y0+(BK.rows-1)*BK.cell); g.stroke(); }
+  g.strokeStyle='#ffffff'; g.lineWidth=5; g.setLineDash([22,18]);
+  for(let r=0;r<BK.rows;r++){ const y=BK.y0+r*BK.cell; g.beginPath(); g.moveTo(BK.x0,y); g.lineTo(BK.x0+(BK.cols-1)*BK.cell,y); g.stroke(); }
+  for(let c=0;c<BK.cols;c++){ const x=BK.x0+c*BK.cell; g.beginPath(); g.moveTo(x,BK.y0); g.lineTo(x,BK.y0+(BK.rows-1)*BK.cell); g.stroke(); }
+  g.setLineDash([]); g.lineCap='butt';
+  g.textAlign='center'; g.textBaseline='middle'; g.font='62px '+EMOJI; [[300,300],[600,600],[900,300],[1200,600],[1200,300],[300,600]].forEach(([x,y])=>g.fillText('🌳',x,y));
+  for(const p of BK.places){ const ok=!!visited[p.name]; g.fillStyle='rgba(255,255,255,.95)'; g.strokeStyle=ok?'#2e9e44':'#e0a03a'; g.lineWidth=8; rr(g,p.x-118,p.y-118,236,236,26); g.fill(); g.stroke(); g.font='96px '+EMOJI; g.textBaseline='middle'; g.fillStyle='#000'; g.fillText(p.ic,p.x,p.y-22); rlab(g,p.lab,p.x,p.y+86,27,ok?'#2e9e44':'#7a4b00','rgba(255,255,255,0)'); }
+  g.restore(); }
 /* 말하기 */
 let SAY={t:'',until:0}, sayMute=false;
 function speakKo(t){ try{ if(sayMute||!window.speechSynthesis) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='ko-KR'; u.rate=1.05; const v=(speechSynthesis.getVoices()||[]).find(v=>/^ko/i.test(v.lang)); if(v) u.voice=v; speechSynthesis.speak(u); }catch(e){} }
@@ -667,6 +776,12 @@ function defineBlocks(){
     {type:'color_wait',message0:'바닥 색깔이 %1 일 때까지 기다리기',args0:[{type:'field_dropdown',name:'C',options:FLOORC}],previousStatement:null,nextStatement:null,colour:'#0e7490',tooltip:'아이온 밑 컬러 센서가 이 색깔 카드를 읽을 때까지 기다려요.'},
     {type:'color_if',message0:'만일 바닥 색깔이 %1 이면 %2 %3',args0:[{type:'field_dropdown',name:'C',options:FLOORC},{type:'input_dummy'},{type:'input_statement',name:'DO'}],previousStatement:null,nextStatement:null,colour:'#0e7490',tooltip:'지금 바닥 색깔이 이것이면 안의 블록을 실행해요.'},
     {type:'say',message0:'말하기 %1',args0:[{type:'field_input',name:'T',text:'안녕'}],previousStatement:null,nextStatement:null,colour:'#7c3aed',tooltip:'아이온이 말풍선과 목소리로 말해요.'},
+    {type:'key_hat',message0:'숫자 %1 키를 눌렀을 때',args0:[{type:'field_dropdown',name:'K',options:[['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['7','7'],['8','8'],['스페이스','space']]}],nextStatement:null,style:'aion_hat',tooltip:'▶ 시작하기를 누른 뒤 키보드에서 이 키를 누르면 아래 블록이 실행돼요. 화면 아래 숫자 단추를 눌러도 돼요.'},
+    {type:'snd_play',message0:'소리 %1 재생하기',args0:[{type:'field_dropdown',name:'S',options:SNDOPT}],previousStatement:null,nextStatement:null,colour:'#7fae15',tooltip:'소리를 내고 바로 다음 블록으로 넘어가요. 엔트리의 [소리 재생하기]와 같아요.'},
+    {type:'snd_wait',message0:'소리 %1 재생하고 기다리기',args0:[{type:'field_dropdown',name:'S',options:SNDOPT}],previousStatement:null,nextStatement:null,colour:'#7fae15',tooltip:'소리가 끝날 때까지 기다렸다가 다음 블록으로 넘어가요.'},
+    {type:'card_fwd',message0:'파랑 카드 ↑ 앞으로 1칸',previousStatement:null,nextStatement:null,colour:'#2f6fe0',tooltip:'파랑 코딩 카드: 길 한 칸만큼 앞으로 가요.'},
+    {type:'card_left',message0:'초록 카드 ↰ 왼쪽으로 돌기',previousStatement:null,nextStatement:null,colour:'#1f9a46',tooltip:'초록 코딩 카드: 제자리에서 왼쪽으로 방향만 바꿔요.'},
+    {type:'card_right',message0:'빨강 카드 ↱ 오른쪽으로 돌기',previousStatement:null,nextStatement:null,colour:'#d9402f',tooltip:'빨강 코딩 카드: 제자리에서 오른쪽으로 방향만 바꿔요.'},
     {type:'piano',message0:'피아노 연주하기 %1',args0:[{type:'field_input',name:'S',text:'1'}],previousStatement:null,nextStatement:null,colour:'#4a9d3a',tooltip:'1 도, 2 레, 3 미, 4 파, 5 솔, 6 라, 7 시, 8 높은 도. 숫자를 이어 쓰면 노래가 돼요.'}
   ]);
 }
@@ -683,13 +798,15 @@ const TOOLBOX={kind:'categoryToolbox',contents:[
   {kind:'category',name:'소리',colour:'#4a9d3a',contents:[{kind:'block',type:'piano'},{kind:'block',type:'buzz'}]},
   {kind:'category',name:'펜',colour:'#c0392b',contents:[{kind:'block',type:'pen_set'}]}
 ]};
-if(LESSON){ const C=n=>TOOLBOX.contents.find(c=>c.name===n);
-  C('길 따라가기').contents[0]={kind:'label',text:'놀이 자료 4 도로에서 써요 (식당, 올림픽 지도)'};
-  C('AI 손 인식').contents.unshift({kind:'label',text:'태블릿 카메라로 손 모양 알아보기'});
-  C('AI 얼굴 인식').contents.unshift({kind:'label',text:'7차시: 태블릿 카메라로 얼굴 수 알아보기'});
-  C('색깔 센서').contents.unshift({kind:'label',text:'8차시: 아이온 밑에 있는 색깔 카드 읽기'});
-  C('소리').contents=[{kind:'label',text:'1 도, 2 레, 3 미, 4 파, 5 솔, 6 라, 7 시, 8 높은 도'},{kind:'block',type:'piano'}];
-  TOOLBOX.contents=['시작','로봇','길 따라가기','반복','AI 얼굴 인식','AI 손 인식','색깔 센서','말하기','소리','LED'].map(C); }
+if(LESSON){ TOOLBOX.contents=[
+  {kind:'category',name:'시작',colour:'#22a845',contents:[{kind:'block',type:'aion_start'},{kind:'block',type:'key_hat',fields:{K:'1'}},{kind:'block',type:'key_hat',fields:{K:'3'}}]},
+  {kind:'category',name:'소리',colour:'#7fae15',contents:[{kind:'label',text:'1 도, 2 레, 3 미, 4 파, 5 솔, 6 라, 7 시, 8 높은 도'},{kind:'block',type:'snd_play',fields:{S:'1'}},{kind:'block',type:'snd_wait',fields:{S:'1'}}]},
+  {kind:'category',name:'로봇',colour:'#2e9e44',contents:[{kind:'block',type:'aion_move',fields:{DIR:'fwd',SPD:'50',TIME:'1'}},{kind:'block',type:'aion_move',fields:{DIR:'spinL',SPD:'50',TIME:'1'}},{kind:'block',type:'aion_move',fields:{DIR:'fwd',SPD:'50',TIME:'-1'}},{kind:'block',type:'aion_stop'}]},
+  {kind:'category',name:'코딩 카드',colour:'#2f6fe0',contents:[{kind:'label',text:'10차시 그림책 길: 카드 한 장이 블록 하나'},{kind:'block',type:'card_fwd'},{kind:'block',type:'card_left'},{kind:'block',type:'card_right'}]},
+  {kind:'category',name:'반복',colour:'#8e44ad',contents:[{kind:'block',type:'loop_n',fields:{N:2}},{kind:'block',type:'loop_forever'},{kind:'block',type:'wait_s',fields:{S:1}}]},
+  {kind:'category',name:'말하기',colour:'#7c3aed',contents:[{kind:'block',type:'say',fields:{T:'빵 굽는 냄새가 나요'}},{kind:'block',type:'say',fields:{T:'안녕'}}]},
+  {kind:'category',name:'LED',colour:'#e67e22',contents:[{kind:'block',type:'led_on'},{kind:'block',type:'led_blink'},{kind:'block',type:'led_off'}]}
+]; }
 function blk(type,fields,next,inner){ const o={type:type}; if(fields) o.fields=fields; if(inner) o.inputs={DO:{block:inner}}; if(next) o.next={block:next}; return o; }
 function chain(arr){ let n=null; for(let i=arr.length-1;i>=0;i--){ const a=arr[i]; n=blk(a[0],a[1],n,a[2]); } return n; }
 const EXAMPLES={
@@ -705,20 +822,27 @@ const EXAMPLES={
   letter:{map:'olym',ol:'letter',top:chain([['aion_start'],['face_start',{SHOW:'show'}],['say',{T:'편지를 들고 파랑 카드로 갈게요'}],['color_wait',{C:'blue'}],['say',{T:'아무도 안 계세요?'}],['face_wait'],['piano',{S:'5'}],['say',{T:'편지 왔어요'}]])},
   olym:{map:'olym',ol:'olym',top:chain([['aion_start'],['face_start',{SHOW:'show'}],['hand_start',{SHOW:'show'}],['say',{T:'인공지능 올림픽! 노랑 찾아라'}],['color_wait',{C:'yellow'}],['say',{T:'얼굴을 보여 줘'}],['face_wait'],['piano',{S:'5'}],['say',{T:'노랑 통과, 빨강 찾아라'}],['color_wait',{C:'red'}],['say',{T:'나는 바위 낼 거야! 가위바위보'}],['hand_wait',{G:'open'}],['piano',{S:'5'}],['say',{T:'빨강 통과, 초록 찾아라'}],['color_wait',{C:'green'}],['say',{T:'브이를 보여 줘'}],['hand_wait',{G:'v'}],['piano',{S:'5'}],['say',{T:'초록 통과, 파랑 찾아라'}],['color_wait',{C:'blue'}],['say',{T:'친구와 함께 얼굴 2명을 보여 줘'}],['face_wait_n',{N:'2'}],['piano',{S:'1358'}],['say',{T:'올림픽 금메달 획득'}]])},
   olymB:{map:'olym',ol:'olym',top:chain([['aion_start'],['face_start',{SHOW:'show'}],['hand_start',{SHOW:'show'}],['say',{T:'인공지능 올림픽! 노랑 찾아라'}],['say',{T:'얼굴을 보여 줘'}],['face_wait'],['piano',{S:'5'}],['say',{T:'노랑 통과, 빨강 찾아라'}],['color_wait',{C:'red'}],['say',{T:'나는 바위 낼 거야! 가위바위보'}],['piano',{S:'5'}],['say',{T:'빨강 통과, 초록 찾아라'}],['color_wait',{C:'green'}],['say',{T:'브이를 보여 줘'}],['hand_wait',{G:'v'}],['piano',{S:'5'}],['say',{T:'초록 통과, 파랑 찾아라'}],['color_wait',{C:'blue'}],['say',{T:'친구와 함께 얼굴 2명을 보여 줘'}],['piano',{S:'1358'}]])},
+  tr9B:{map:'stage9',tops:[chain([['key_hat',{K:'1'}],['snd_play',{S:'1'}],['led_on',{C:'#ff2a1f'}],['aion_move',{DIR:'fwd',SPD:'50',TIME:'1'}]]),chain([['key_hat',{K:'3'}],['snd_play',{S:'3'}]]),chain([['key_hat',{K:'5'}]]),chain([['key_hat',{K:'8'}]])]},
+  tr9:{map:'stage9',tops:[['1','#ff2a1f','fwd'],['2','#ff8a00','back'],['3','#ffd400','spinL'],['4','#22c55e','spinR'],['5','#2f7bff','fwd'],['6','#3b3bd6','back'],['7','#a23bd6','spinL'],['8','#ffffff','spinR']].map(([k,c,d])=>chain([['key_hat',{K:k}],['snd_play',{S:k}],['led_on',{C:c}],['aion_move',{DIR:d,SPD:'50',TIME:'1'}]]))},
+  bgm9B:{map:'street9',top:chain([['aion_start'],['aion_move',{DIR:'fwd',SPD:'50',TIME:'-1'}],['loop_n',{N:2},chain([['snd_wait',{S:'1'}]])],['aion_stop']])},
+  bgm9:{map:'street9',top:chain([['aion_start'],['led_blink',{C:'#ffd400'}],['aion_move',{DIR:'fwd',SPD:'50',TIME:'-1'}],['loop_n',{N:4},chain([['snd_wait',{S:'1'}],['snd_wait',{S:'3'}],['snd_wait',{S:'5'}],['snd_wait',{S:'8'}]])],['aion_stop'],['led_off']])},
+  book10B:{map:'book10',top:chain([['aion_start'],['say',{T:'집에서 출발!'}],['card_fwd'],['card_fwd'],['say',{T:'빵집이에요'}]])},
+  book10:{map:'book10',top:chain([['aion_start'],['say',{T:'집에서 출발! 새소리 짹짹'}],['card_fwd'],['card_fwd'],['say',{T:'빵집이에요. 오븐이 띵'}],['card_left'],['card_fwd'],['card_fwd'],['say',{T:'놀이터예요. 친구들 웃음소리'}],['card_right'],['card_fwd'],['card_fwd'],['snd_wait',{S:'8'}],['say',{T:'학교 도착! 종소리 딩동'}]])},
   empty:{top:blk('aion_start')}
 };
 function fillIfElse(top,ie){ if(!ie) return top; (function walk(o){ if(!o) return; if(o.type==='face_ifelse'){ o.inputs=o.inputs||{}; if(ie.DO) o.inputs.DO={block:JSON.parse(JSON.stringify(ie.DO))}; if(ie.ELSE) o.inputs.ELSE={block:JSON.parse(JSON.stringify(ie.ELSE))}; } if(o.inputs) Object.values(o.inputs).forEach(i=>walk(i.block)); if(o.next) walk(o.next.block); })(top); return top; }
 function loadTop(top){ const st={blocks:{languageVersion:0,blocks:[Object.assign({x:40,y:40},top)]}}; Blockly.serialization.workspaces.load(st,ws); }
+function loadTops(tops){ const st={blocks:{languageVersion:0,blocks:tops.map((t,i)=>Object.assign({x:30+(i%2)*420,y:30+Math.floor(i/2)*240},JSON.parse(JSON.stringify(t))))}}; Blockly.serialization.workspaces.load(st,ws); }
 function initBlockly(){
   if(!window.Blockly){ $('#blockly').style.display='none'; $('#blockFail').style.display='block'; return; }
   try{
     defineBlocks();
     const theme=Blockly.Theme.defineTheme('aionTheme',{base:Blockly.Themes.Classic,blockStyles:{aion_hat:{colourPrimary:'#22a845',colourSecondary:'#1d8f3b',colourTertiary:'#18772f',hat:'cap'}},fontStyle:{family:'Malgun Gothic, 맑은 고딕, Noto Sans KR, sans-serif',weight:'bold',size:12},componentStyles:{workspaceBackgroundColour:'#eef1f8',toolboxBackgroundColour:'#ffffff',toolboxForegroundColour:'#1d2733',flyoutBackgroundColour:'#f4f6fb',flyoutOpacity:1,scrollbarColour:'#c6cfdd'}});
     ws=Blockly.inject('blockly',{media:'https://cdn.jsdelivr.net/npm/blockly@10.4.3/media/',toolbox:TOOLBOX,renderer:'zelos',theme:theme,trashcan:true,zoom:{controls:true,wheel:true,startScale:0.85,maxScale:2,minScale:0.4},move:{scrollbars:true,drag:true,wheel:false},grid:{spacing:24,length:2,colour:'#dde3ee',snap:false}});
-    let saved=null; try{ saved=JSON.parse(localStorage.getItem(LESSON?'aionSimBlocks78':'aionSimBlocks')||'null'); }catch(e){}
+    let saved=null; try{ saved=JSON.parse(localStorage.getItem(LESSON?'aionSimBlocks910':'aionSimBlocks')||'null'); }catch(e){}
     if(saved){ try{ Blockly.serialization.workspaces.load(saved,ws); }catch(e){ saved=null; } }
-    if(!saved || !ws.getAllBlocks(false).length) loadTop(blk('aion_start'));
-    ws.addChangeListener(e=>{ if(e.isUiEvent) return; try{ localStorage.setItem(LESSON?'aionSimBlocks78':'aionSimBlocks',JSON.stringify(Blockly.serialization.workspaces.save(ws))); }catch(err){} });
+    if(!saved || !ws.getAllBlocks(false).length) loadTop(LESSON?blk('key_hat',{K:'1'}):blk('aion_start'));
+    ws.addChangeListener(e=>{ if(e.isUiEvent) return; try{ localStorage.setItem(LESSON?'aionSimBlocks910':'aionSimBlocks',JSON.stringify(Blockly.serialization.workspaces.save(ws))); }catch(err){} });
     window.addEventListener('resize',()=>Blockly.svgResize(ws));
   }catch(e){ console.error(e); $('#blockly').style.display='none'; $('#blockFail').style.display='block'; }
 }
@@ -754,6 +878,11 @@ async function execBlock(b,tok){
     case 'color_wait':{ const c=b.getFieldValue('C'); colorNeed(); while(floorColor()!==c) await sleep(60,tok); colorReached(c); break; }
     case 'color_if':{ const c=b.getFieldValue('C'); colorNeed(); if(floorColor()===c){ colorReached(c); await execChain(b.getInputTargetBlock('DO'),tok); } break; }
     case 'say': await say(String(b.getFieldValue('T')||''),tok); break;
+    case 'snd_play': playNote(String(b.getFieldValue('S'))); await sleep(30,tok); break;
+    case 'snd_wait': playNote(String(b.getFieldValue('S'))); await sleep(520,tok); break;
+    case 'card_fwd': await cardStep('F',tok); break;
+    case 'card_left': await cardStep('L',tok); break;
+    case 'card_right': await cardStep('R',tok); break;
     case 'piano':{ const s=String(b.getFieldValue('S')||''); let played=0; for(const ch of s){ if(played>=16) break; const f=PIANO[ch]; if(f){ tone(f,0.28,'triangle',0.09); played++; await sleep(320,tok); } else if(ch==='-'||ch===' ') await sleep(160,tok); } if(!played) await sleep(50,tok); break; }
   }
 }
@@ -762,8 +891,9 @@ async function runProgram(){
   if(!ws){ toast('블록 코딩 화면이 아직 준비되지 않았어요.'); return; }
   ac(); stopProgram(true);
   const hats=ws.getTopBlocks(true).filter(b=>b.type==='aion_start');
-  if(!hats.length){ toast('「▶ 시작하기 버튼을 클릭했을 때」 블록이 필요해요. [시작] 꾸러미에 있어요.'); return; }
-  if(hats.every(h=>!h.getNextBlock())){ toast('시작 블록 아래에 블록을 붙여요.'); return; }
+  const khats=ws.getTopBlocks(true).filter(b=>b.type==='key_hat');
+  if(!hats.length&&!khats.length){ toast(LESSON?'「▶ 시작하기 버튼을 클릭했을 때」나 「숫자 키를 눌렀을 때」 블록이 필요해요. [시작] 꾸러미에 있어요.':'「▶ 시작하기 버튼을 클릭했을 때」 블록이 필요해요. [시작] 꾸러미에 있어요.'); return; }
+  if(hats.every(h=>!h.getNextBlock())&&khats.every(h=>!h.getNextBlock())){ toast('시작 블록 아래에 블록을 붙여요.'); return; }
   if(!usedBlock('hand_start')){ HAND.on=false; $('#handBox').hidden=true; $('#handMan').hidden=true; }
   if(!usedBlock('face_start')){ FACE.on=false; $('#faceBox').hidden=true; $('#faceMan').hidden=true; }
   if(mode==='block'&&curMap==='mugung'&&(MG.out||MG.done)&&!MG.teacher) mgReset();
@@ -774,6 +904,7 @@ async function runProgram(){
       try{ await Promise.all(hats.map(h=>execChain(h.getNextBlock(),tok))); break; }
       catch(e){ if(e==='RESTART'){ await sleep(20,tok); continue; } if(e==='BREAK') break; throw e; }
     }
+    if(khats.length){ KEYRUN.live={}; toast(hats.some(h=>h.getNextBlock())?'숫자 키도 눌러 봐요. 다 하면 ■ 멈추기를 눌러요.':'이제 숫자 키를 눌러 연주해요. 다 하면 ■ 멈추기를 눌러요.',3500); while(true) await sleep(200,tok); }
   }catch(e){ ended=(e==='STOP')?'stop':'err'; if(e!=='STOP') console.error(e); }
   if(RUN===tok){ RUN=null; setRunning(false); hl(null); }
   if(ended==='done'){ waitStopThenJudge(tok); }
@@ -785,7 +916,7 @@ function setRunning(on){ $('#runBtn').disabled=on; }
 $('#runBtn').onclick=runProgram;
 $('#stopBtn').onclick=()=>stopProgram(false);
 $$('#execSeg button').forEach(b=>b.onclick=()=>{ $$('#execSeg button').forEach(x=>x.classList.toggle('on',x===b)); execDelay=+b.dataset.v; });
-$('#exSel').onchange=e=>{ const k=e.target.value; e.target.value=''; if(!k||!ws) return; const ex=EXAMPLES[k]; stopProgram(true); HAND.on=false; $('#handBox').hidden=true; $('#handMan').hidden=true; FACE.on=false; $('#faceBox').hidden=true; $('#faceMan').hidden=true; ws.clear(); loadTop(fillIfElse(JSON.parse(JSON.stringify(ex.top)),ex.ifelse)); if(ex.ol) OL=ex.ol; if(ex.map) chooseMap(ex.map); if(ex.pen){ penOn=true; penBtnText(); } toast('예제를 불러왔어요. 되돌리려면 Ctrl+Z를 눌러요.'); };
+$('#exSel').onchange=e=>{ const k=e.target.value; e.target.value=''; if(!k||!ws) return; const ex=EXAMPLES[k]; stopProgram(true); HAND.on=false; $('#handBox').hidden=true; $('#handMan').hidden=true; FACE.on=false; $('#faceBox').hidden=true; $('#faceMan').hidden=true; ws.clear(); if(ex.tops) loadTops(ex.tops); else loadTop(fillIfElse(JSON.parse(JSON.stringify(ex.top)),ex.ifelse)); if(ex.ol) OL=ex.ol; if(ex.map) chooseMap(ex.map); if(ex.pen){ penOn=true; penBtnText(); } toast('예제를 불러왔어요. 되돌리려면 Ctrl+Z를 눌러요.'); };
 
 /* ───────── 카드 길 찾기 ───────── */
 const card={seq:[],ready:[false,false,false],running:false,tok:null,cur:-1};
@@ -1251,7 +1382,7 @@ function setMode(m){
   const sb=$('#stageBar'); ['#mapSel','#rotL','#rotR','#trailBtn','#penBtn','#drawBtn'].forEach(s=>$(s).style.display=m==='sumo'?'none':'');
   if(drawMode && m==='sumo'){ drawMode=false; $('#drawBtn').classList.remove('on'); $('#drawTools').classList.remove('on'); }
   R.led=null; R.blink=false; HAND.on=false; HAND.man=null; $('#handBox').hidden=true; $('#handMan').hidden=true; FACE.on=false; FACE.man=null; $('#faceBox').hidden=true; $('#faceMan').hidden=true;
-  if(m==='block'){ chooseMap((!curMap||curMap==='sumo'||!MAPS[curMap]||MAPS[curMap].hidden)?(LESSON?'rest':'mat3'):curMap); blockMission(); setTimeout(()=>{ try{ Blockly.svgResize(ws); }catch(e){} },30); }
+  if(m==='block'){ chooseMap((!curMap||curMap==='sumo'||!MAPS[curMap]||MAPS[curMap].hidden)?(LESSON?'stage9':'mat3'):curMap); blockMission(); setTimeout(()=>{ try{ Blockly.svgResize(ws); }catch(e){} },30); }
   if(m==='card'){ cardSetup(); readyUI(); renderSeq(); }
   if(m==='joy'){ $$('#ledSeg button').forEach(x=>x.classList.toggle('on',x.dataset.v==='off')); chooseMap('mat4'); joyReset(); }
   if(m==='sumo'){ curMap='sumo'; setMission(null); sumoInit(); $('#upLbl').style.display='none'; sumoPanels(); }
@@ -1325,7 +1456,7 @@ function ticker(msg){ const el=$('#ticker'); el.textContent=msg; el.style.displa
 let ctl={}, ctlSeen={go:null,map:null,stop:null,notice:null}, ctlFirst=true, snapFirst=true, lastSnap=null, lastRep='';
 function applyControl(c){
   ctl=c||{};
-  const tabs=Object.assign({block:true,card:true,joy:true,sumo:true},ctl.tabs||{});
+  const tabs=Object.assign({block:true,card:true,joy:true,sumo:true},ctl.tabs||{}); if(LESSON){ tabs.block=true; tabs.sumo=false; }
   $$('.tab').forEach(x=>x.hidden=!tabs[x.dataset.m]);
   if(!tabs[mode]){ const f=(LESSON?['block','sumo']:['block','card','joy','sumo']).find(m=>tabs[m]); if(f) setMode(f); }
   const fresh=t=>!ctlFirst||(Date.now()-t<15*60000);
@@ -1346,8 +1477,8 @@ function codeSummary(){
   if(mode!=='block'||!ws) return '';
   try{
     const out=[];
-    const walk=b=>{ while(b&&out.length<40){ let s=''; switch(b.type){ case 'aion_move': s=(DIRNAME[b.getFieldValue('DIR')]||'랜덤')+' '+b.getFieldValue('SPD')+'% '+(b.getFieldValue('TIME')==='-1'?'계속':b.getFieldValue('TIME')+'초'); break; case 'aion_stop': s='멈추기'; break; case 'loop_n': s=b.getFieldValue('N')+'번 반복 ['; break; case 'loop_forever': s='계속 반복 ['; break; case 'loop_break': s='반복 중단'; break; case 'wait_s': s=b.getFieldValue('S')+'초 기다리기'; break; case 'restart': s='처음부터 다시'; break; case 'led_on': s='LED 켜기'; break; case 'led_blink': s='LED 깜빡'; break; case 'led_off': s='LED 끄기'; break; case 'buzz': s='버저 '+b.getFieldValue('N'); break; case 'pen_set': s='펜 '+(b.getFieldValue('P')==='down'?'내리기':'올리기'); break; case 'line_cross': s=b.getFieldValue('NTH')+'번째 교차로까지'; break; case 'turn_dir': s=b.getFieldValue('D')==='L'?'좌회전':'우회전'; break; case 'hand_start': s='손 인식 시작'; break; case 'hand_if': s='만일 '+((GNAME[b.getFieldValue('G')]||[0,'?'])[1])+' ['; break; case 'piano': s='피아노 '+b.getFieldValue('S'); break; default: s=b.type; } out.push(s); if(b.type==='loop_n'||b.type==='loop_forever'||b.type==='hand_if'){ walk(b.getInputTargetBlock('DO')); out.push(']'); } b=b.getNextBlock(); } };
-    ws.getTopBlocks(true).filter(b=>b.type==='aion_start').forEach(h=>walk(h.getNextBlock()));
+    const walk=b=>{ while(b&&out.length<40){ let s=''; switch(b.type){ case 'aion_move': s=(DIRNAME[b.getFieldValue('DIR')]||'랜덤')+' '+b.getFieldValue('SPD')+'% '+(b.getFieldValue('TIME')==='-1'?'계속':b.getFieldValue('TIME')+'초'); break; case 'aion_stop': s='멈추기'; break; case 'snd_play': s='소리 '+NN[b.getFieldValue('S')]; break; case 'snd_wait': s='소리 '+NN[b.getFieldValue('S')]+' 기다리기'; break; case 'card_fwd': s='앞 1칸'; break; case 'card_left': s='왼쪽 돌기'; break; case 'card_right': s='오른쪽 돌기'; break; case 'say': s='말하기'; break; case 'loop_n': s=b.getFieldValue('N')+'번 반복 ['; break; case 'loop_forever': s='계속 반복 ['; break; case 'loop_break': s='반복 중단'; break; case 'wait_s': s=b.getFieldValue('S')+'초 기다리기'; break; case 'restart': s='처음부터 다시'; break; case 'led_on': s='LED 켜기'; break; case 'led_blink': s='LED 깜빡'; break; case 'led_off': s='LED 끄기'; break; case 'buzz': s='버저 '+b.getFieldValue('N'); break; case 'pen_set': s='펜 '+(b.getFieldValue('P')==='down'?'내리기':'올리기'); break; case 'line_cross': s=b.getFieldValue('NTH')+'번째 교차로까지'; break; case 'turn_dir': s=b.getFieldValue('D')==='L'?'좌회전':'우회전'; break; case 'hand_start': s='손 인식 시작'; break; case 'hand_if': s='만일 '+((GNAME[b.getFieldValue('G')]||[0,'?'])[1])+' ['; break; case 'piano': s='피아노 '+b.getFieldValue('S'); break; default: s=b.type; } out.push(s); if(b.type==='loop_n'||b.type==='loop_forever'||b.type==='hand_if'){ walk(b.getInputTargetBlock('DO')); out.push(']'); } b=b.getNextBlock(); } };
+    ws.getTopBlocks(true).forEach(h=>{ if(h.type==='aion_start') walk(h.getNextBlock()); else if(h.type==='key_hat'&&h.getNextBlock()){ out.push((h.getFieldValue('K')==='space'?'스페이스':h.getFieldValue('K'))+'키 ['); walk(h.getNextBlock()); out.push(']'); } });
     return out.join(', ').replace(/\[, /g,'[ ').replace(/, \]/g,' ]').slice(0,240);
   }catch(e){ return ''; }
 }
@@ -1358,16 +1489,16 @@ function sendSnap(){ if(!FB.ok||!FB.joined) return; try{ const W=360, H=Math.max
 $$('#m4pick button').forEach(b=>b.onclick=()=>{ if(M4===b.dataset.v) return; M4=b.dataset.v; stopProgram(true); placeHome(); blockMission(); toast(M4==='rja'?'ㄹ자 달리기: 깃발 도착점까지 가요.':'순찰 미션으로 돌아왔어요.'); });
 function syncSteps(){ if(!LESSON) return; $$('.tab.step').forEach(t=>t.classList.toggle('on',t.dataset.m===mode&&(mode==='sumo'||t.dataset.map===curMap))); }
 if(LESSON){
-  $('#tabs').innerHTML='<button class="tab step" data-m="block" data-map="rest" type="button"><small>7차시 ①</small><b>식당 자리 안내</b></button>'
-    +'<button class="tab step" data-m="block" data-map="race" type="button"><small>7차시 ②</small><b>짝짓기 달리기</b></button>'
-    +'<button class="tab step" data-m="block" data-map="olym" type="button"><small>8차시 ③</small><b>편지 배달, AI 올림픽</b></button>'
-    +'<button class="tab step" data-m="sumo" type="button"><small>쉬는 시간</small><b>씨름</b></button>';
+  $('#tabs').innerHTML='<button class="tab step" data-m="block" data-map="stage9" type="button"><small>9차시 ①</small><b>키보드 트럼펫</b></button>'
+    +'<button class="tab step" data-m="block" data-map="street9" type="button"><small>9차시 ②</small><b>우리 동네 배경음악</b></button>'
+    +'<button class="tab step" data-m="block" data-map="book10" type="button"><small>10차시 ③</small><b>그림책 길 따라가기</b></button>';
   $$('.tab.step').forEach(t=>t.onclick=()=>{ if(t.dataset.m==='sumo'){ setMode('sumo'); return; } if(mode!=='block') setMode('block'); if(curMap!==t.dataset.map){ stopProgram(true); chooseMap(t.dataset.map); } syncSteps(); });
   ['#mapSel','#penBtn','#drawBtn','#drawTools','#upLbl','header .note'].forEach(q=>{ const e=$(q); if(e) e.classList.add('lhide'); });
-  $('#exSel').innerHTML='<option value="">예제 불러오기</option><option value="restB">7차시 식당 안내 (빈칸 채우기)</option><option value="rest">7차시 식당 안내 (정답)</option><option value="race">7차시 짝짓기 달리기 (1명)</option><option value="letter">8차시 편지 배달</option><option value="olymB">8차시 AI 올림픽 (빈칸 채우기)</option><option value="olym">8차시 AI 올림픽 (정답)</option><option value="empty">빈 코드</option>';
-  $('#blockFail').innerHTML='블록 코딩 화면을 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침(F5)을 눌러 주세요.<br>자리 뺏기 씨름은 그대로 할 수 있어요.';
+  $('#exSel').innerHTML='<option value="">예제 불러오기</option><option value="tr9B">9차시 키보드 트럼펫 (빈칸 채우기)</option><option value="tr9">9차시 키보드 트럼펫 (정답)</option><option value="bgm9B">9차시 우리 동네 배경음악 (빈칸 채우기)</option><option value="bgm9">9차시 우리 동네 배경음악 (정답)</option><option value="book10B">10차시 그림책 길 (빈칸 채우기)</option><option value="book10">10차시 그림책 길 (정답)</option><option value="empty">빈 코드</option>';
+  $('#blockFail').innerHTML='블록 코딩 화면을 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침(F5)을 눌러 주세요.';
 }
 
+$$('#keys9 button').forEach(b=>b.addEventListener('pointerdown',e=>{ e.preventDefault(); keyFire(b.dataset.k); }));
 /* ───────── 시작 ───────── */
 fillMapSel(); chooseMap(curMap); blockMission(); penBtnText(); renderSeq(); joyScore();
 requestAnimationFrame(render);
