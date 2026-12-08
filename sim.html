@@ -701,9 +701,10 @@ function sndSave(){ ST.set('aion910snd',SND.list); }
 function sndRefresh(){ try{ ws.getAllBlocks(false).forEach(b=>{ const f=b.getField&&b.getField('S'); if(f&&f.getOptions&&/^snd_/.test(b.type)) f.getOptions(false); }); }catch(e){} }
 function sndAdd(ids){ let n=0; (ids||[]).forEach(id=>{ id=sndNorm(id); if(id&&id!=='none'&&sndName(id)!==id&&!SND.list.includes(id)){ SND.list.push(id); n++; } }); if(n){ sndSave(); sndRefresh(); sndRender(); } return n; }
 function sndOptions(){ const o=SND.list.map(id=>[sndName(id),id]); return o.length?o:[['소리 탭에서 추가하기','none']]; }
-let sndWarnT=0;
+let sndWarnT=0, SNDBUS=null;
+function sndBus(a){ if(SNDBUS&&SNDBUS.ctx===a) return SNDBUS.node; const g=a.createGain(); g.gain.value=1.4; const w=a.createWaveShaper(); const n=2048, cur=new Float32Array(n); for(let i=0;i<n;i++){ const x=i/(n-1)*2-1, ax=Math.abs(x); cur[i]=ax<0.7?x:Math.sign(x)*(0.7+0.3*Math.tanh((ax-0.7)/0.3)); } w.curve=cur; w.oversample='2x'; g.connect(w); w.connect(a.destination); SNDBUS={ctx:a,node:g}; return g; }
 function sndPlay(id){ id=sndNorm(id); if(!id||id==='none'){ if(performance.now()-sndWarnT>4000){ sndWarnT=performance.now(); toast('[소리] 탭에서 소리를 먼저 추가하고 블록에서 골라요.',3500); } return 0.3; }
-  const a=ac(); if(!a) return 0.4; const t=a.currentTime+0.01; const out=a.createGain(); out.gain.value=1; out.connect(a.destination);
+  const a=ac(); if(!a) return 0.4; const t=a.currentTime+0.01; const out=a.createGain(); out.gain.value=1; out.connect(sndBus(a));
   const env=(g,t0,att,peak,dur)=>{ g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(peak,t0+att); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); };
   const osc=(type,f0,f1,t0,dur,peak,att,filt)=>{ const o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.setValueAtTime(f0,t0); if(f1&&f1!==f0) o.frequency.exponentialRampToValueAtTime(f1,t0+dur); let n=o; if(filt){ const bq=a.createBiquadFilter(); bq.type='lowpass'; bq.frequency.value=filt; o.connect(bq); n=bq; } n.connect(g); g.connect(out); env(g,t0,att||0.01,peak,dur); o.start(t0); o.stop(t0+dur+0.05); return o; };
   const noise=(t0,dur,peak,ftype,ff,q)=>{ const len=Math.ceil(a.sampleRate*(dur+0.05)); const b=a.createBuffer(1,len,a.sampleRate); const d=b.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1; const sN=a.createBufferSource(); sN.buffer=b; const bq=a.createBiquadFilter(); bq.type=ftype||'lowpass'; bq.frequency.value=ff||1000; if(q) bq.Q.value=q; const g=a.createGain(); sN.connect(bq); bq.connect(g); g.connect(out); env(g,t0,0.01,peak,dur); sN.start(t0); sN.stop(t0+dur+0.05); return {bq:bq}; };
@@ -711,24 +712,24 @@ function sndPlay(id){ id=sndNorm(id); if(!id||id==='none'){ if(performance.now()
   try{
     if(m){ const n=+m[2], f=PIANO_F[n-1];
       if(m[1]==='piano'){ osc('triangle',f,0,t,0.7,0.16,0.005); osc('sine',f*2,0,t,0.3,0.03,0.005); }
-      else if(m[1]==='trumpet'){ const o=osc('sawtooth',f,0,t,0.55,0.09,0.04,Math.min(4000,f*6)); const lfo=a.createOscillator(), lg=a.createGain(); lfo.frequency.value=5.5; lg.gain.value=f*0.012; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t+0.6); osc('square',f,0,t,0.5,0.02,0.04,f*3); }
-      else { osc('sine',f*2,0,t,0.45,0.2,0.002); osc('sine',f*8,0,t,0.08,0.05,0.001); }
+      else if(m[1]==='trumpet'){ const o=osc('sawtooth',f,0,t,0.55,0.13,0.04,Math.min(4000,f*6)); const lfo=a.createOscillator(), lg=a.createGain(); lfo.frequency.value=5.5; lg.gain.value=f*0.012; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t+0.6); osc('square',f,0,t,0.5,0.03,0.04,f*3); }
+      else { osc('sine',f*2,0,t,0.45,0.12,0.002); osc('sine',f*8,0,t,0.08,0.03,0.001); }
       NOTEF={n:String(n),fx:'',until:performance.now()+750}; NOTE9.hist.push(String(n)); if(NOTE9.hist.length>40) NOTE9.hist.splice(0,10); NOTE9.played++; if(curMap==='stage9'&&mode==='block') stage9Check();
       return m[1]==='xylo'?0.45:0.5; }
     const k=id.slice(3); NOTEF={n:'',fx:FX[k]||'',until:performance.now()+1000}; NOTE9.played++;
     switch(k){
       case 'bird': for(let i=0;i<3;i++){ osc('sine',2600,4300,t+i*0.16,0.09,0.12,0.005); osc('sine',3800,2900,t+i*0.16+0.09,0.05,0.07,0.005); } return 0.55;
       case 'car': for(let i=0;i<2;i++){ osc('square',415,0,t+i*0.32,0.24,0.07,0.01,2500); osc('square',523,0,t+i*0.32,0.24,0.06,0.01,2500); } return 0.65;
-      case 'bell': osc('sine',880,0,t,1.1,0.18,0.003); osc('sine',2200,0,t,0.5,0.05,0.003); osc('sine',698,0,t+0.55,1.2,0.18,0.003); osc('sine',1745,0,t+0.55,0.5,0.05,0.003); return 1.5;
-      case 'oven': osc('sine',1760,0,t,1.0,0.16,0.002); osc('sine',2640,0,t,0.6,0.06,0.002); return 1.0;
-      case 'water': for(let i=0;i<9;i++){ const f0=500+Math.random()*700; osc('sine',f0,f0*1.6,t+i*0.13+Math.random()*0.05,0.07,0.07,0.005); } noise(t,1.2,0.03,'bandpass',1200,0.8); return 1.25;
-      case 'rain': noise(t,1.5,0.06,'highpass',2500); return 1.5;
-      case 'wind': { const nz=noise(t,1.6,0.12,'bandpass',400,1.2); nz.bq.frequency.setValueAtTime(300,t); nz.bq.frequency.linearRampToValueAtTime(1200,t+0.8); nz.bq.frequency.linearRampToValueAtTime(350,t+1.6); return 1.6; }
-      case 'step': for(let i=0;i<4;i++) noise(t+i*0.28,0.08,0.35,'lowpass',380); return 1.15;
-      case 'clap': for(let i=0;i<4;i++) noise(t+i*0.22,0.05,0.4,'highpass',1200); return 0.9;
-      case 'dog': for(let i=0;i<2;i++){ osc('sawtooth',620,300,t+i*0.3,0.16,0.12,0.01,1400); noise(t+i*0.3,0.1,0.05,'bandpass',900,1); } return 0.65;
+      case 'bell': osc('sine',880,0,t,1.1,0.11,0.003); osc('sine',2200,0,t,0.5,0.03,0.003); osc('sine',698,0,t+0.55,1.2,0.11,0.003); osc('sine',1745,0,t+0.55,0.5,0.03,0.003); return 1.5;
+      case 'oven': osc('sine',1760,0,t,1.0,0.09,0.002); osc('sine',2640,0,t,0.6,0.035,0.002); return 1.0;
+      case 'water': for(let i=0;i<9;i++){ const f0=500+Math.random()*700; osc('sine',f0,f0*1.6,t+i*0.13+Math.random()*0.05,0.07,0.1,0.005); } noise(t,1.2,0.05,'bandpass',1200,0.8); return 1.25;
+      case 'rain': noise(t,1.5,0.13,'highpass',2000); return 1.5;
+      case 'wind': { const nz=noise(t,1.6,0.65,'bandpass',400,1.2); nz.bq.frequency.setValueAtTime(300,t); nz.bq.frequency.linearRampToValueAtTime(1200,t+0.8); nz.bq.frequency.linearRampToValueAtTime(350,t+1.6); return 1.6; }
+      case 'step': for(let i=0;i<4;i++){ noise(t+i*0.28,0.09,0.6,'bandpass',850,0.8); osc('sine',150,70,t+i*0.28,0.09,0.2,0.003); } return 1.15;
+      case 'clap': for(let i=0;i<4;i++) noise(t+i*0.22,0.05,0.3,'highpass',1200); return 0.9;
+      case 'dog': for(let i=0;i<2;i++){ osc('sawtooth',620,300,t+i*0.3,0.16,0.16,0.01,1400); noise(t+i*0.3,0.1,0.05,'bandpass',900,1); } return 0.65;
       case 'siren': for(let i=0;i<4;i++) osc('triangle',i%2?770:960,0,t+i*0.36,0.34,0.1,0.02); return 1.45;
-      case 'clock': for(let i=0;i<4;i++) osc('square',i%2?1500:2000,0,t+i*0.3,0.03,0.08,0.001,4000); return 1.2;
+      case 'clock': for(let i=0;i<4;i++) osc('square',i%2?1500:2000,0,t+i*0.3,0.04,0.12,0.001,4000); return 1.2;
     }
   }catch(e){}
   return 0.4;
