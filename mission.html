@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아이온 AI 미션 여행 (11차시)</title>
+<style>
+:root{color-scheme:light;--bg:#eef2f7;--ink:#1d2733;--muted:#5b6b7b;--line:#d3dbe5;--navy:#1f3a5f;--blue:#2f7de1;--green:#2ea44f;--red:#e5483b;--orange:#e06a1b}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:'Malgun Gothic','맑은 고딕','Noto Sans KR','Noto Sans CJK KR',sans-serif}
+header{background:var(--navy);color:#fff;padding:8px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:21px;margin:0}
+header .sp{flex:1}
+header button{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+header .mode{display:flex;border:1px solid rgba(255,255,255,.5);border-radius:10px;overflow:hidden}
+header .mode button{border:0;border-radius:0}
+header .mode button.on{background:#fff;color:var(--navy)}
+#steps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:10px 14px 0}
+#steps button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 2px;font:inherit;font-size:14px;font-weight:800;color:var(--ink);cursor:pointer;line-height:1.2}
+#steps button .e{display:block;font-size:24px}
+#steps button.cur{border-color:var(--orange);background:#fff3e8;color:#a34a0c}
+#steps button.done{border-color:var(--green);background:#ebf8ef;color:#1e7b39}
+main{padding:10px 14px 14px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);gap:12px;align-items:start}
+@media (max-width:820px){main{grid-template-columns:1fr}#steps{grid-template-columns:repeat(3,1fr)}}
+.box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;min-width:0}
+#mapWrap{position:relative}
+#map{width:100%;height:auto;display:block;background:#fbfaf5;border-radius:12px;border:1px solid var(--line)}
+#pass{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(46,164,79,.85);color:#fff;font-size:72px;font-weight:900;text-align:center;line-height:1.15;border-radius:12px}
+#pass small{display:block;font-size:24px;font-weight:800}
+#launchBox{position:absolute;inset:0;z-index:4;background:linear-gradient(#0b1d3a,#24467a);color:#fff;display:grid;place-items:center;text-align:center;border-radius:12px;overflow:hidden}
+#launchBox .big{font-size:84px;font-weight:900;line-height:1}
+#launchBox .msg{font-size:26px;font-weight:800;margin-top:8px}
+#rocket{font-size:76px;display:block;transition:transform 1s ease-in}
+#energy{width:70%;height:20px;border:3px solid #fff;border-radius:12px;margin:12px auto 0;overflow:hidden}
+#energy i{display:block;height:100%;width:0;background:#ffd23f}
+#toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#1d2733;color:#fff;border-radius:12px;padding:8px 16px;font-size:18px;font-weight:800;z-index:6;max-width:92%;text-align:center}
+#toast.bad{background:var(--red)}
+#mTitle{font-size:26px;font-weight:900;color:var(--navy);display:flex;align-items:center;gap:8px}
+#mTitle .e{font-size:34px}
+#mQ{font-size:20px;font-weight:700;line-height:1.5;background:#f4f7fb;border-left:6px solid var(--orange);border-radius:8px;padding:8px 12px;margin-top:8px}
+#mHint{font-size:16px;color:var(--muted);line-height:1.5;margin-top:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;color:var(--ink);touch-action:manipulation}
+.btn.go{background:var(--green);border-color:var(--green);color:#fff}
+.btn.or{background:var(--orange);border-color:var(--orange);color:#fff}
+.btn.big{font-size:21px;padding:13px 20px}
+.btn:disabled{opacity:.45;cursor:default}
+.cards{display:flex;gap:6px;flex-wrap:wrap;min-height:84px;align-items:center}
+.cd{width:66px;height:80px;border-radius:12px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:12px;gap:2px;border:0;font-family:inherit;cursor:pointer;touch-action:manipulation}
+.cd b{font-size:34px;line-height:1}
+.cd.F{background:var(--blue)}.cd.L{background:var(--green)}.cd.R{background:var(--red)}
+.cd.now{outline:4px solid #ffd23f;outline-offset:2px}
+.slot{width:66px;height:80px;border:2px dashed var(--line);border-radius:12px}
+#queue{background:#f4f7fb;border-radius:12px;padding:8px}
+#queueH{font-size:16px;font-weight:800;color:var(--navy);margin:10px 0 4px}
+#camBox{margin-top:10px}
+#camWrap{position:relative;background:#1d2733;border-radius:12px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center}
+#cam,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#camWrap.mirror #cam,#camWrap.mirror #ov{transform:scaleX(-1)}
+#camMsg{position:relative;z-index:2;color:#fff;text-align:center;padding:14px;font-size:17px;line-height:1.5}
+#mSee{font-size:24px;font-weight:900;text-align:center;margin-top:10px;min-height:36px;color:var(--navy)}
+#mSee small{display:block;font-size:14px;color:var(--muted);font-weight:700}
+#mic{font-size:24px;padding:14px 24px;border-radius:999px}
+#mic.on{background:var(--red);border-color:var(--red);color:#fff}
+#alt{margin-top:10px;background:#fff8e6;border:1px solid #f3d38b;border-radius:12px;padding:8px 10px}
+#alt p{margin:0 0 6px;font-size:14px;color:#7a5a00;font-weight:700}
+#tpass{margin-top:12px;font-size:13px;color:var(--muted);background:#f2f5f9}
+#tpass.hold{background:#ffe7c2}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚀 아이온 AI 미션 여행</h1>
+  <div class="mode"><button id="mSim" type="button">화면 속 아이온</button><button id="mReal" type="button">진짜 아이온</button></div>
+  <span class="sp"></span>
+  <button id="mute" type="button">말소리: 켜짐</button>
+  <button id="reset" type="button">처음부터</button>
+</header>
+<nav id="steps"></nav>
+<main>
+  <section class="box">
+    <div id="mapWrap">
+      <svg id="map" viewBox="0 0 600 390" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="toast" hidden></div>
+      <div id="launchBox" hidden><div><span id="rocket">🚀</span><div class="big" id="lBig"></div><div class="msg" id="lMsg"></div><div id="energy"><i></i></div></div></div>
+      <div id="pass" hidden><div>통과!<small id="passSub"></small></div></div>
+    </div>
+  </section>
+  <section class="box">
+    <div id="mTitle"></div>
+    <div id="mQ"></div>
+    <div id="mHint"></div>
+    <div id="coder" hidden>
+      <div class="row" id="palette"></div>
+      <div id="queueH">카드 줄</div>
+      <div id="queue"><div class="cards" id="qCards"></div></div>
+      <div class="row"><button class="btn go big" id="run" type="button">▶ 출발</button><button class="btn" id="undo" type="button">한 장 빼기</button><button class="btn" id="clear" type="button">모두 지우기</button></div>
+    </div>
+    <div class="row" id="mAct"></div>
+    <div id="camBox" hidden>
+      <div id="camWrap" class="mirror"><video id="cam" playsinline muted></video><canvas id="ov"></canvas><div id="camMsg">카메라를 켜는 중...</div></div>
+      <div class="row"><button id="flip" class="btn" type="button">카메라 바꾸기</button></div>
+    </div>
+    <div id="mSee"></div>
+    <div id="alt" hidden><p>AI가 잘 알아보지 못하나요? 정답을 직접 골라 보세요.</p><div class="row" id="altBtns" style="margin-top:0"></div></div>
+    <button id="tpass" class="btn" type="button">선생님 통과 (2초 누르기)</button>
+  </section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const lsx={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const withTO=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const CARD={F:['↑','앞으로 1칸'],L:['↰','왼쪽 회전'],R:['↱','오른쪽 회전']};
+/* 지도: 교차로 5칸 x 3줄, 방향 0 오른쪽 1 아래 2 왼쪽 3 위 */
+const GX=[80,190,300,410,520], GY=[75,195,315];
+const DX=[1,0,-1,0], DY=[0,1,0,-1];
+const M=[
+ {no:'출발',name:'출발',emo:'🏁',kind:'start',at:[0,2],dir:0,q:'컴퓨터 세상 여행을 마치고 우주 로켓 발사대로 가요! 가는 길마다 AI 미션을 통과해야 해요.',hint:'코딩 카드로 아이온을 미션 장소까지 보내고, 도착하면 AI 미션을 풀어요.'},
+ {no:'①',name:'문자 인식',emo:'📄',kind:'text',at:[2,2],ans:['F','F'],q:'소프트웨어가 일할 수 있게 명령을 만든다는 뜻의 단어를 찾아 보여 줘.',hint:'낱말 카드에서 알맞은 낱말을 골라 카메라 노란 네모 안에 크게 보여 줘요.',alts:['코딩','로봇','센서'],good:'코딩'},
+ {no:'②',name:'음성 인식',emo:'🎤',kind:'voice',at:[2,1],ans:['L','F'],q:'컴퓨터나 로봇이 스스로 학습하여 사람처럼 느끼고 생각하는 기술을 말해 줘.',hint:'[말하기]를 누르고 또박또박 말해요. AI가 내 말을 글자로 알아들어요.',alts:['AI','로봇','센서'],good:'AI'},
+ {no:'③',name:'손 인식',emo:'✌️',kind:'hand',at:[4,1],ans:['R','F','F'],q:'아이온의 캐터필러는 몇 개인지 손가락으로 표시해 줘.',hint:'카메라에 손을 보여 줘요. 캐터필러는 양쪽에 하나씩!',alts:['☝️ 1개','✌️ 2개','🖐 5개'],good:'✌️ 2개'},
+ {no:'④',name:'얼굴 인식',emo:'🙂',kind:'face',at:[4,0],ans:['L','F'],q:'우주 로켓 발사대에 미리 영상 통화를 해야 하니 얼굴을 보여 줘.',hint:'카메라를 보고 얼굴을 보여 줘요.',alts:['🙂 얼굴 보여 주기'],good:'🙂 얼굴 보여 주기'},
+ {no:'⑤',name:'우주 발사대',emo:'🚀',kind:'launch',at:[2,0],ans:['L','F','F'],q:'발사대 도착! 쓰리 투 원 우주로 출발!',hint:'에너지를 충전하고 발사하는 것을 3번 반복해요.'}
+];
+let cur=0, state='intro', done={}, mute=lsx.get('aion_mis_mute')==='1', mode=lsx.get('aion_mis_mode')==='real'?'real':'sim';
+let bot={x:0,y:2,d:0}, segStart={x:0,y:2,d:0}, queue=[], moving=false;
+let stream=null, facing='user', running=false;
+let VIS=null,FSET=null,gr=null,faceDet=null,ocr=null;
+let hist=[], lastSpoke=0, passT=null, loopTok=0, rec=null, altT=null, toastT=null;
+const TV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';
+const GR_MODEL='https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
+const FACE_MODEL='https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+const GK={Closed_Fist:['✊','쥔 손'],Open_Palm:['🖐','편 손'],Pointing_Up:['☝️','검지 위로'],Thumb_Down:['👎','엄지 아래로'],Thumb_Up:['👍','엄지 위로'],Victory:['✌️','브이 (손가락 2개)'],ILoveYou:['🤟','사랑해']};
+
+function speak(t){ try{ if(mute||!window.speechSynthesis) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='ko-KR'; u.rate=1.02; const v=(speechSynthesis.getVoices()||[]).find(v=>/^ko/i.test(v.lang)); if(v) u.voice=v; speechSynthesis.speak(u); }catch(e){} }
+function toast(t,bad){ const el=$('#toast'); el.textContent=t; el.className=bad?'bad':''; el.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>el.hidden=true,2600); }
+function cardHTML(k,cls){ return '<div class="cd '+k+(cls?' '+cls:'')+'"><b>'+CARD[k][0]+'</b>'+CARD[k][1]+'</div>'; }
+
+/* ---------- 지도 그리기 ---------- */
+function drawMap(){
+  const s=[];
+  s.push('<rect x="0" y="0" width="600" height="390" fill="#fbfaf5"/>');
+  GY.forEach(y=>s.push('<line x1="'+(GX[0]-30)+'" y1="'+y+'" x2="'+(GX[4]+30)+'" y2="'+y+'" stroke="#222" stroke-width="24" stroke-linecap="round"/>'));
+  GX.forEach(x=>s.push('<line x1="'+x+'" y1="'+(GY[0]-30)+'" x2="'+x+'" y2="'+(GY[2]+30)+'" stroke="#222" stroke-width="24" stroke-linecap="round"/>'));
+  const [sx,sy]=[GX[0],GY[2]];
+  s.push('<rect x="'+(sx-32)+'" y="'+(sy-32)+'" width="64" height="64" rx="8" fill="none" stroke="#e06a1b" stroke-width="2.5" stroke-dasharray="6 4"/>');
+  s.push('<text x="'+(sx)+'" y="'+(sy+52)+'" text-anchor="middle" font-size="15" font-weight="800" fill="#e06a1b">출발</text>');
+  M.forEach((m,i)=>{ if(!i) return; const [cx,cy]=m.at; const x=GX[cx], y=GY[cy];
+    const off={1:[55,-33],2:[55,-33],3:[-55,-33],4:[-55,33],5:[55,33]}[i]; const lx=x+off[0], ly=y+off[1];
+    const dn=!!done[i], c=dn?'#2ea44f':(i===cur?'#e06a1b':'#1f3a5f');
+    s.push('<line x1="'+x+'" y1="'+y+'" x2="'+lx+'" y2="'+ly+'" stroke="'+c+'" stroke-width="2" stroke-dasharray="3 3"/><g><rect x="'+(lx-44)+'" y="'+(ly-14)+'" width="88" height="27" rx="8" fill="#fff" stroke="'+c+'" stroke-width="2.5"/><text x="'+lx+'" y="'+(ly+5)+'" text-anchor="middle" font-size="13" font-weight="800" fill="'+c+'">'+m.no+' '+m.name+(dn?'✔':'')+'</text></g>');
+    s.push('<circle cx="'+x+'" cy="'+y+'" r="17" fill="'+(dn?'#2ea44f':'#fff')+'" stroke="'+c+'" stroke-width="4"/>');
+    s.push('<text x="'+x+'" y="'+(y+7)+'" text-anchor="middle" font-size="18">'+m.emo+'</text>');
+  });
+  s.push('<g id="bot"><rect x="-21" y="-21" width="42" height="42" rx="9" fill="#ffd23f" stroke="#1d2733" stroke-width="2.5"/><rect x="-21" y="-25" width="42" height="9" rx="3" fill="#555"/><rect x="-21" y="16" width="42" height="9" rx="3" fill="#555"/><circle cx="6" cy="-8" r="4" fill="#1d2733"/><circle cx="6" cy="8" r="4" fill="#1d2733"/><path d="M16 -8 L28 0 L16 8 Z" fill="#e06a1b"/></g>');
+  $('#map').innerHTML=s.join('');
+  placeBot(GX[bot.x],GY[bot.y],bot.d*90);
+}
+function placeBot(px,py,deg){ const b=$('#bot'); if(b) b.setAttribute('transform','translate('+px+' '+py+') rotate('+deg+')'); }
+function anim(from,to,ms){ return new Promise(res=>{ const t0=performance.now(); const f=t=>{ const k=Math.min(1,(t-t0)/ms), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; placeBot(from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e,from[2]+(to[2]-from[2])*e); if(k<1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+
+/* ---------- 화면 구성 ---------- */
+function renderSteps(){ $('#steps').innerHTML=M.map((m,i)=>'<button type="button" data-i="'+i+'" class="'+(i===cur?'cur ':'')+(done[i]?'done':'')+'"><span class="e">'+m.emo+'</span>'+(i?m.no+' '+m.name:'출발')+(done[i]?' ✔':'')+'</button>').join(''); }
+function render(){
+  renderSteps(); drawMap();
+  $('#mSim').classList.toggle('on',mode==='sim'); $('#mReal').classList.toggle('on',mode==='real');
+  const m=M[cur], act=$('#mAct'); act.innerHTML='';
+  $('#mTitle').innerHTML='<span class="e">'+m.emo+'</span>'+(cur?m.no+' '+m.name:'AI 미션 여행 출발');
+  $('#coder').hidden=true; $('#camBox').hidden=!(state==='active'&&['text','hand','face'].includes(m.kind)); $('#alt').hidden=true;
+  if(state!=='active') $('#mSee').innerHTML='';
+  if(cur===0){
+    $('#mQ').textContent=m.q; $('#mHint').textContent=mode==='sim'?m.hint:'진짜 아이온: 놀이 자료 2의 파란 준비 자리에서 노란 버튼 2초 → 출발 자리에 오른쪽을 보게 놓기';
+    act.innerHTML='<button class="btn go big" id="goBtn" type="button">🏁 여행 시작</button>'; $('#goBtn').onclick=()=>{ speak('출발! 첫 번째 미션은 문자 인식이에요.'); done[0]=true; goTo(1); }; return;
+  }
+  if(state==='code'){
+    $('#mQ').textContent=mode==='sim'?(m.no+' '+m.name+'까지 가는 코딩 카드를 골라요.'):('아이온에 아래 카드를 차례대로 넣고 노란 버튼!');
+    $('#mHint').textContent=mode==='sim'?'카드를 눌러 카드 줄에 넣고 [▶ 출발]을 눌러요. 틀리면 카드를 고쳐요 (디버깅).':'카드를 아이온 아래 컬러 센서에 넣었다 빼요 (넣을 때마다 삑). 안 움직이면 준비 자리에서 노란 버튼 2초 → 이 자리에 같은 방향으로 다시 놓기';
+    if(mode==='sim'){ $('#coder').hidden=false; renderQueue(); }
+    else { act.innerHTML='<div class="cards" style="width:100%">'+m.ans.map(k=>cardHTML(k)).join('')+'</div><button class="btn or big" id="arrive" type="button">아이온 도착! 미션 시작</button>'; $('#arrive').onclick=()=>{ bot={x:m.at[0],y:m.at[1],d:dirAfter(cur)}; arrive(); }; }
+    return;
+  }
+  $('#mQ').textContent=m.q; $('#mHint').textContent=m.hint;
+  if(state==='active'){
+    if(m.kind==='voice'){ act.innerHTML='<button class="btn go" id="mic" type="button">🎤 말하기</button>'; $('#mic').onclick=listen; }
+    else if(m.kind!=='launch'){ act.innerHTML='<button class="btn" id="again" type="button">🔊 문제 다시 듣기</button>'; $('#again').onclick=()=>speak(m.q); }
+  } else if(state==='pass'){
+    if(cur<M.length-1){ act.innerHTML='<button class="btn go big" id="nx" type="button">다음 미션: '+M[cur+1].no+' '+M[cur+1].name+' ▶</button>'; $('#nx').onclick=()=>goTo(cur+1); }
+    else { act.innerHTML='<button class="btn go" id="again2" type="button">🚀 한 번 더 발사</button><button class="btn" id="again3" type="button">처음부터 다시 여행</button>'; $('#again2').onclick=()=>{ state='active'; render(); launch(); }; $('#again3').onclick=()=>{ done={}; bot={x:0,y:2,d:0}; goTo(0); }; }
+  }
+}
+function dirAfter(i){ let d=0; for(let k=1;k<=i;k++){ M[k].ans.forEach(c=>{ if(c==='L') d=(d+3)%4; if(c==='R') d=(d+1)%4; }); } return d; }
+function goTo(i){
+  stopAll(); stopCam(); cur=Math.max(0,Math.min(M.length-1,i)); $('#pass').hidden=true; $('#launchBox').hidden=true;
+  if(cur===0){ state='intro'; bot={x:0,y:2,d:0}; }
+  else { const p=M[cur-1]; if(!(bot.x===p.at[0]&&bot.y===p.at[1])){ bot={x:p.at[0],y:p.at[1],d:cur===1?0:dirAfter(cur-1)}; } state='code'; }
+  segStart={...bot}; queue=[]; render();
+}
+
+/* ---------- 카드 코딩 (화면 속 아이온) ---------- */
+function renderQueue(){
+  $('#palette').innerHTML=['F','L','R'].map(k=>'<button class="cd '+k+'" data-k="'+k+'" type="button"><b>'+CARD[k][0]+'</b>'+CARD[k][1]+'</button>').join('');
+  const q=queue.map((k,i)=>cardHTML(k,'q'+i)).join('')+(queue.length<6?'<div class="slot"></div>':'');
+  $('#qCards').innerHTML=q; $('#queueH').textContent='카드 줄 ('+queue.length+'/6장)';
+  $('#run').disabled=!queue.length||moving; $('#undo').disabled=!queue.length||moving; $('#clear').disabled=!queue.length||moving;
+}
+$('#palette').onclick=e=>{ const b=e.target.closest('[data-k]'); if(!b||moving) return; if(queue.length>=6){ toast('카드는 6장까지!'); return; } queue.push(b.dataset.k); renderQueue(); };
+$('#undo').onclick=()=>{ if(moving) return; queue.pop(); renderQueue(); };
+$('#clear').onclick=()=>{ if(moving) return; queue=[]; renderQueue(); };
+$('#run').onclick=runCards;
+async function runCards(){
+  if(moving||!queue.length) return; moving=true; renderQueue();
+  bot={...segStart}; placeBot(GX[bot.x],GY[bot.y],bot.d*90);
+  let deg=bot.d*90, off=false;
+  for(let i=0;i<queue.length;i++){
+    document.querySelectorAll('#qCards .cd').forEach((c,j)=>c.classList.toggle('now',j===i));
+    const k=queue[i];
+    if(k==='F'){ const nx=bot.x+DX[bot.d], ny=bot.y+DY[bot.d]; const from=[GX[bot.x],GY[bot.y],deg];
+      if(nx<0||nx>4||ny<0||ny>2){ await anim(from,[GX[bot.x]+DX[bot.d]*45,GY[bot.y]+DY[bot.d]*45,deg],350); await anim([GX[bot.x]+DX[bot.d]*45,GY[bot.y]+DY[bot.d]*45,deg],from,300); off=true; break; }
+      await anim(from,[GX[nx],GY[ny],deg],650); bot.x=nx; bot.y=ny; }
+    else { const nd=k==='L'?deg-90:deg+90; await anim([GX[bot.x],GY[bot.y],deg],[GX[bot.x],GY[bot.y],nd],420); deg=nd; bot.d=(bot.d+(k==='L'?3:1))%4; }
+    await sleep(120);
+  }
+  document.querySelectorAll('#qCards .cd').forEach(c=>c.classList.remove('now'));
+  const m=M[cur]; moving=false;
+  if(off){ toast('길이 없어요! 카드를 고쳐서 다시 (디버깅)',true); speak('길이 없어요. 다시'); await sleep(900); bot={...segStart}; placeBot(GX[bot.x],GY[bot.y],bot.d*90); renderQueue(); return; }
+  if(bot.x===m.at[0]&&bot.y===m.at[1]){ arrive(); return; }
+  const hit=M.findIndex((mm,j)=>j&&mm.at[0]===bot.x&&mm.at[1]===bot.y);
+  toast((hit>0?M[hit].name+'에 왔어요. ':'')+m.name+'까지 가지 못했어요. 카드를 고쳐요 (디버깅)',true); speak('다시');
+  await sleep(1200); bot={...segStart}; placeBot(GX[bot.x],GY[bot.y],bot.d*90); renderQueue();
+}
+async function arrive(){
+  const m=M[cur]; segStart={...bot}; toast(m.no+' '+m.name+' 도착!'); state='active'; hist=[]; render();
+  if(m.kind==='launch'){ launch(); return; }
+  speak(m.name+' 미션! '+m.q);
+  clearTimeout(altT); altT=setTimeout(showAlt,m.kind==='face'?15000:25000);
+  if(m.kind==='voice'){ $('#mSee').innerHTML='<small>[말하기]를 누르고 답을 말해요.</small>'; return; }
+  const ok=await startCam(); if(!ok){ showAlt(); return; }
+  const tok=++loopTok;
+  if(m.kind==='text') textLoop(tok); else visionLoop(tok,m.kind);
+}
+function showAlt(){
+  const m=M[cur]; if(state!=='active'||!m.alts) return;
+  $('#alt').hidden=false; $('#altBtns').innerHTML=m.alts.map(a=>'<button class="btn" type="button" data-a="'+a+'">'+a+'</button>').join('');
+}
+$('#altBtns').onclick=e=>{ const b=e.target.closest('[data-a]'); if(!b) return; const m=M[cur]; if(b.dataset.a===m.good){ pass('직접 골라서 통과'); } else { speak('다시'); toast('다시 생각해 봐요',true); } };
+function pass(sub){
+  if(state==='pass') return; stopAll(); stopCam(); state='pass'; done[cur]=true;
+  $('#passSub').textContent=sub||''; $('#pass').hidden=false; speak('통과');
+  clearTimeout(passT); passT=setTimeout(()=>{ $('#pass').hidden=true; },2400);
+  render();
+}
+function stopAll(){ loopTok++; clearTimeout(altT); try{ if(rec){ rec.onend=null; rec.abort(); } }catch(e){} rec=null; }
+
+/* ---------- 카메라 ---------- */
+function camMsg(h){ const el=$('#camMsg'); if(h==null){ el.hidden=true; return; } el.hidden=false; el.innerHTML=h; }
+async function startCam(){
+  $('#camBox').hidden=false;
+  if(running) return true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ camMsg('이 브라우저에서는 카메라를 쓸 수 없어요.'); return false; }
+  camMsg('카메라를 켜는 중...');
+  try{ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:960},height:{ideal:720}},audio:false}); }
+  catch(e){ camMsg('카메라를 켜지 못했어요.<br><small>주소창 왼쪽 자물쇠에서 카메라를 허용해 주세요.</small>'); return false; }
+  const v=$('#cam'); v.srcObject=stream; try{ await v.play(); }catch(e){}
+  await new Promise(r=>{ if(v.videoWidth) r(); else v.onloadedmetadata=()=>r(); setTimeout(r,2500); });
+  running=true; camMsg(null); setMirror(); return true;
+}
+function setMirror(){ $('#camWrap').classList.toggle('mirror',facing==='user'&&M[cur].kind!=='text'); }
+function stopCam(){ running=false; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } }
+function ovCtx(){ const v=$('#cam'), c=$('#ov'); if(c.width!==v.videoWidth){ c.width=v.videoWidth||640; c.height=v.videoHeight||480; } const g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height); return g; }
+
+/* ---------- 문자 인식 (Tesseract.js 한국어) ---------- */
+function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
+async function initOCR(){
+  if(ocr) return true;
+  try{
+    $('#mSee').innerHTML='<small>글자 읽는 AI를 불러오는 중... (처음 한 번, 10초쯤)</small>';
+    if(!window.Tesseract) await withTO(loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'),20000);
+    ocr=await withTO(Tesseract.createWorker('kor',1),45000);
+    return true;
+  }catch(e){ console.warn('문자 인식 AI를 불러오지 못함',e); ocr=null; $('#mSee').innerHTML='<small>글자 읽는 AI를 불러오지 못했어요.</small>'; showAlt(); return false; }
+}
+const SIZES=[[240,'13'],[320,'13'],[400,'13'],[240,'7'],[180,'13'],[320,'6']];
+async function textLoop(tok){
+  if(!await initOCR()) return;
+  const v=$('#cam'), cv=document.createElement('canvas'); let k=0;
+  while(tok===loopTok&&state==='active'){
+    const vw=v.videoWidth, vh=v.videoHeight; if(!vw){ await sleep(300); continue; }
+    const sx=vw*0.12, sy=vh*0.18, sw=vw*0.76, sh=vh*0.64;
+    const g=ovCtx(); g.strokeStyle='#ffd23f'; g.lineWidth=Math.max(4,vw/160); g.setLineDash([18,12]); g.strokeRect(sx,sy,sw,sh); g.setLineDash([]);
+    const [W,psm]=SIZES[k++%SIZES.length]; cv.width=W; cv.height=Math.round(W*sh/sw);
+    const x=cv.getContext('2d',{willReadFrequently:true});
+    x.drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height);
+    const im=x.getImageData(0,0,cv.width,cv.height), d=im.data; let mn=255,mx=0; const L=new Uint8Array(d.length/4);
+    for(let i=0,j=0;i<d.length;i+=4,j++){ const l=(d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11)|0; L[j]=l; if(l<mn) mn=l; if(l>mx) mx=l; }
+    const rg=Math.max(40,mx-mn); for(let i=0,j=0;i<d.length;i+=4,j++){ const l=Math.max(0,Math.min(255,(L[j]-mn)*255/rg)); d[i]=d[i+1]=d[i+2]=l; } x.putImageData(im,0,0);
+    let txt='';
+    try{ await ocr.setParameters({tessedit_pageseg_mode:psm}); const r=await ocr.recognize(cv); txt=(r.data.text||'').replace(/[^가-힣A-Za-z0-9]/g,''); }catch(e){ console.warn(e); }
+    if(tok!==loopTok||state!=='active') break;
+    $('#mSee').innerHTML=txt?('<small>AI가 읽은 글자</small>'+txt.slice(0,12)):'<small>AI가 글자를 찾는 중... 낱말 카드를 노란 네모에 크게</small>';
+    if(/코[딩팅당]/.test(txt)||(/코/.test(txt)&&/딩/.test(txt))){ pass('AI가 "코딩"을 읽었어요'); break; }
+    const wrong=['로봇','센서'].find(w=>txt.includes(w));
+    if(wrong&&Date.now()-lastSpoke>4000){ lastSpoke=Date.now(); speak(wrong+'. 다시'); $('#mSee').innerHTML='<small>AI가 읽은 글자</small>'+wrong+'<small>뜻이 맞는 낱말을 다시 찾아요</small>'; }
+    await sleep(250);
+  }
+}
+
+/* ---------- 손, 얼굴 인식 (MediaPipe) ---------- */
+async function loadVision(){ if(!VIS){ VIS=await withTO(import(TV+'vision_bundle.mjs'),15000); FSET=await withTO(VIS.FilesetResolver.forVisionTasks(TV+'wasm'),15000); } }
+async function initHand(){ if(gr) return true; try{ await loadVision(); const mk=d=>VIS.GestureRecognizer.createFromOptions(FSET,{baseOptions:{modelAssetPath:GR_MODEL,delegate:d},runningMode:'VIDEO',numHands:1}); try{ gr=await withTO(mk('GPU'),15000); }catch(e){ gr=await withTO(mk('CPU'),15000); } return true; }catch(e){ console.warn(e); gr=null; return false; } }
+async function initFace(){ if(faceDet) return true; try{ await loadVision(); const mk=d=>VIS.FaceDetector.createFromOptions(FSET,{baseOptions:{modelAssetPath:FACE_MODEL,delegate:d},runningMode:'VIDEO',minDetectionConfidence:0.5}); try{ faceDet=await withTO(mk('GPU'),12000); }catch(e){ faceDet=await withTO(mk('CPU'),12000); } return true; }catch(e){ console.warn(e); faceDet=null; return false; } }
+const HL=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+async function visionLoop(tok,kind){
+  $('#mSee').innerHTML='<small>'+(kind==='hand'?'손':'얼굴')+' 인식 AI를 불러오는 중...</small>';
+  const ok=kind==='hand'?await initHand():await initFace();
+  if(!ok){ $('#mSee').innerHTML='<small>AI를 불러오지 못했어요.</small>'; showAlt(); return; }
+  const v=$('#cam'); let lt=-1;
+  while(tok===loopTok&&state==='active'){
+    if(!v.videoWidth||v.currentTime===lt){ await sleep(40); continue; } lt=v.currentTime;
+    const ts=performance.now(); const g=ovCtx();
+    if(kind==='hand'){
+      let r=null; try{ r=gr.recognizeForVideo(v,ts); }catch(e){}
+      const lm=r&&r.landmarks&&r.landmarks[0]; const cat=r&&r.gestures&&r.gestures[0]&&r.gestures[0][0];
+      if(lm){ g.strokeStyle='#ffb020'; g.lineWidth=5; HL.forEach(Ln=>{ g.beginPath(); Ln.forEach((i,j)=>{ const px=lm[i].x*v.videoWidth, py=lm[i].y*v.videoHeight; if(j) g.lineTo(px,py); else g.moveTo(px,py); }); g.stroke(); }); }
+      const name=(cat&&cat.score>=0.45&&GK[cat.categoryName])?cat.categoryName:(lm?'?':'');
+      hist.push(name); if(hist.length>8) hist.shift();
+      $('#mSee').innerHTML=!lm?'<small>손을 카메라에 보여 줘요</small>':(name==='?'?'<small>손 모양을 알아보는 중...</small>':'<small>AI가 본 손 모양</small>'+GK[name][0]+' '+GK[name][1]);
+      if(hist.filter(h=>h==='Victory').length>=5){ pass('손가락 2개 = 캐터필러 2개'); break; }
+      if(name&&name!=='?'&&name!=='Victory'&&hist.filter(h=>h===name).length>=7&&Date.now()-lastSpoke>4500){ lastSpoke=Date.now(); speak('다시'); }
+    } else {
+      let r=null; try{ r=faceDet.detectForVideo(v,ts); }catch(e){}
+      const d=(r&&r.detections)||[]; g.strokeStyle='#ff8a00'; g.lineWidth=6; d.forEach(x=>{ const b=x.boundingBox; if(b) g.strokeRect(b.originX,b.originY,b.width,b.height); });
+      hist.push(d.length); if(hist.length>12) hist.shift();
+      $('#mSee').innerHTML=d.length?'<small>AI가 찾은 얼굴</small>🙂 '+d.length+'명':'<small>얼굴을 카메라에 보여 줘요</small>';
+      if(hist.filter(n=>n>0).length>=10){ pass('영상 통화 연결!'); break; }
+    }
+    await sleep(60);
+  }
+}
+
+/* ---------- 음성 인식 ---------- */
+function norm(t){ return (t||'').toLowerCase().replace(/[\s.,!?'"]/g,''); }
+function isAI(t){ return /ai|에이아이|에이i|인공지능|에이이/.test(norm(t)); }
+function listen(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ $('#mSee').innerHTML='<small>이 기기에서는 음성 인식이 안 돼요.</small>'; showAlt(); return; }
+  if(rec){ try{ rec.stop(); }catch(e){} return; }
+  try{ speechSynthesis.cancel(); }catch(e){}
+  rec=new SR(); rec.lang='ko-KR'; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=3;
+  const mic=$('#mic'); mic.classList.add('on'); mic.textContent='🎤 듣는 중... 말해요';
+  $('#mSee').innerHTML='<small>AI가 듣고 있어요</small>...';
+  let heard='';
+  rec.onresult=e=>{ for(let i=e.resultIndex;i<e.results.length;i++){ const alts=[...e.results[i]].map(a=>a.transcript); heard=alts[0]; $('#mSee').innerHTML='<small>AI가 들은 말</small>"'+heard.trim()+'"'; if(alts.some(isAI)){ const r=rec; rec=null; try{ r.onend=null; r.stop(); }catch(_){} pass('AI가 "AI"를 알아들었어요'); return; } } };
+  rec.onerror=e=>{ const msg=e.error==='not-allowed'?'마이크를 허용해 주세요 (주소창 왼쪽 자물쇠)':(e.error==='no-speech'?'말소리가 들리지 않았어요. 다시 눌러요':'음성 인식이 잠깐 안 돼요. 다시 눌러요'); $('#mSee').innerHTML='<small>'+msg+'</small>'+(heard?'"'+heard+'"':''); if(e.error==='not-allowed'||e.error==='network'||e.error==='service-not-allowed') showAlt(); };
+  rec.onend=()=>{ rec=null; const b=$('#mic'); if(b){ b.classList.remove('on'); b.textContent='🎤 다시 말하기'; } if(state==='active'&&heard&&!isAI(heard)&&Date.now()-lastSpoke>2500){ lastSpoke=Date.now(); speak('다시'); } };
+  try{ rec.start(); }catch(e){ rec=null; mic.classList.remove('on'); mic.textContent='🎤 말하기'; }
+}
+
+/* ---------- 우주 발사대 ---------- */
+async function launch(){
+  const tok=++loopTok; $('#launchBox').hidden=false;
+  const big=$('#lBig'), msg=$('#lMsg'), bar=$('#energy i'), rk=$('#rocket');
+  rk.style.transform='translateY(0)'; bar.style.transition='none'; bar.style.width='0'; big.textContent=''; msg.textContent='발사대 도착!';
+  speak('발사대 도착! 쓰리 투 원 우주로 출발'); await sleep(1800); if(tok!==loopTok) return;
+  for(const n of ['3','2','1']){ big.textContent=n; msg.textContent='쓰리 투 원'; await sleep(800); if(tok!==loopTok) return; }
+  big.textContent='출발!'; msg.textContent='우주로 출발'; await sleep(900);
+  for(let i=1;i<=3;i++){
+    if(tok!==loopTok) return;
+    big.textContent=i+'번째'; msg.textContent='⚡ 에너지 충전'; bar.style.transition='width .9s linear'; bar.style.width='100%'; await sleep(1100);
+    if(tok!==loopTok) return;
+    msg.textContent='💥 에너지 발사!'; rk.style.transform='translateY(-'+(i*22)+'px)'; bar.style.transition='width .2s'; bar.style.width='0'; await sleep(900);
+  }
+  if(tok!==loopTok) return;
+  rk.style.transform='translateY(-320px)'; big.textContent='🌌'; msg.textContent='우주로 출발! 미션 완료'; speak('미션 완료! 우주로 출발');
+  await sleep(1400); done[cur]=true; state='pass'; render();
+}
+
+/* ---------- 단추 ---------- */
+$('#steps').onclick=e=>{ const b=e.target.closest('button[data-i]'); if(b&&!moving) goTo(+b.dataset.i); };
+$('#reset').onclick=()=>{ if(moving) return; done={}; goTo(0); };
+$('#mute').onclick=()=>{ mute=!mute; lsx.set('aion_mis_mute',mute?'1':'0'); $('#mute').textContent='말소리: '+(mute?'꺼짐':'켜짐'); if(mute) try{ speechSynthesis.cancel(); }catch(e){} };
+$('#mute').textContent='말소리: '+(mute?'꺼짐':'켜짐');
+$('#mSim').onclick=()=>{ if(moving) return; mode='sim'; lsx.set('aion_mis_mode','sim'); goTo(cur); };
+$('#mReal').onclick=()=>{ if(moving) return; mode='real'; lsx.set('aion_mis_mode','real'); goTo(cur); };
+$('#flip').onclick=async()=>{ facing=facing==='user'?'environment':'user'; stopCam(); await startCam(); };
+(function(){ const b=$('#tpass'); let t=null; const down=e=>{ e.preventDefault(); b.classList.add('hold'); t=setTimeout(()=>{ b.classList.remove('hold'); const m=M[cur]; if(cur===0||moving) return;
+  if(state==='code'){ bot={x:m.at[0],y:m.at[1],d:dirAfter(cur)}; arrive(); return; }
+  if(m.kind==='launch'){ if(state!=='active'){ state='active'; render(); launch(); } return; }
+  if(state!=='pass'){ state='active'; pass('선생님 확인'); } },2000); };
+  const up=()=>{ clearTimeout(t); b.classList.remove('hold'); }; b.addEventListener('pointerdown',down); ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,up)); })();
+try{ speechSynthesis.getVoices(); }catch(e){}
+goTo(0);
+</script>
+</body>
+</html>
